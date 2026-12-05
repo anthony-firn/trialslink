@@ -52,6 +52,88 @@ group. Synthetic copies compress better than real data; treat that table as a di
 benchmark. The pipeline still writes trials partitioned by start year: at this size that costs
 more than it saves, and the comparison is there to show it.
 
+## Checks
+
+`python -m trialslink check` runs the assertions below (`trialslink/check.py`, `run_checks`) and
+exits 1 on any FAIL. Each one compares the tables with something outside them: the source's own
+counts, the raw cache, or the stored record versions. Tests are in `tests/test_pipeline.py`.
+The check list under "How it works" below is the short version.
+
+**Counts reconcile between stages**
+
+- `ctgov_complete`: table rows = unique NCT IDs = the total ClinicalTrials.gov reported, and the
+  last page had no next-page token. Test: `test_missing_rows_fail_even_though_the_data_is_fresh`.
+- `pubmed_search_complete`: no PubMed search returned fewer IDs than its hit count.
+- `pubmed_complete`: every requested PMID is stored, or PubMed confirmed twice it has no record
+  (those are listed by `pubmed_absent`, a WARN). Test: `test_efetch_gaps_are_asked_again_past_the_cache`.
+- `source_count` (live, skipped with `--offline`): the source's count today = ours. Test:
+  `test_live_check_fails_when_source_has_moved`.
+
+**No duplicate keys, and re-runs give the same tables**
+
+- `unique_keys`: no repeated PMID in `papers`, no repeated (NCT ID, PMID) pair in `links`. Test:
+  `test_duplicated_rows_fail` (the same papers file loaded twice).
+- Re-runs: `link` rebuilds each table from the cache (`write_table` replaces the directory) and
+  keeps one row per PMID (`build`). `test_link_twice_gives_the_same_rows_and_no_duplicates`
+  runs `link` again and compares every row. `test_second_ingest_is_served_from_cache` shows a
+  second `ingest` makes no requests.
+
+**A stale, missing or changed source fails loudly**
+
+- `ingest_finished`: no finished ingest, no checks. Test: `test_partial_failure_stops_loudly_then_resumes`.
+- `cache_fresh`: nothing older than `--max-age-days` (default 7). Test: `test_stale_cache_fails`.
+- `cache_integrity`: every raw response still matches its SHA-256. Test:
+  `test_altered_raw_response_fails`.
+- `source_unchanged` (live): trials updated upstream since the snapshot day are compared ID by ID
+  with ours. Test: `test_live_check_fails_when_source_has_moved`.
+- `link` refuses to run on an unfinished ingest (`build`), and a fetch that keeps failing stops
+  the run and caches nothing (`tests/test_fetch.py`).
+
+**Provenance on every record**
+
+- `provenance`: no row without source, URL, fetch time and content hash; every link points to
+  the exact trial and paper versions (by hash) it was built from; every row comes from the latest
+  ingest. Tests: `test_every_row_has_provenance`, `test_link_keeps_hashes_of_both_records`.
+
+**Seeing a check fail.** Take a clean data directory, damage a copy, run `check` on it. These
+outputs come from the recorded test fixture (a six-trial run); the first run passes.
+
+```
+$ cp -r data corrupt
+$ printf ' ' >> "$(ls corrupt/raw/ctgov/*.body | head -1)"   # one byte added to a stored response
+$ python -m trialslink --data corrupt check --offline
+PASS  ingest_finished         'Emery-Dreifuss muscular dystrophy' finished 2026-12-05T20:25:48+00:00
+FAIL  cache_integrity         1 of 4 raw responses missing or altered: ['753c1b4b831bd1afb2c71a37']
+$ echo $?
+1
+```
+
+`cache_integrity` stops the run there: with a damaged cache the later checks mean nothing.
+Damage the tables instead and the count and key checks fire:
+
+```
+$ rm -r corrupt && cp -r data corrupt                # start again from the clean copy
+$ rm -r corrupt/tables/trials/start_year=2022        # one partition lost
+$ python -m trialslink --data corrupt check --offline
+FAIL  ctgov_complete          ClinicalTrials.gov reported 6; tables hold 5 rows, 5 unique
+FAIL  provenance              0 rows without provenance; 2 links not traceable to a stored record; 0 rows not from the latest ingest (re-run `link`)
+
+$ rm -r corrupt && cp -r data corrupt                # start again from the clean copy
+$ p=$(find corrupt/tables/papers -name '*.parquet' | head -1); cp "$p" "$(dirname "$p")/copy.parquet"
+$ python -m trialslink --data corrupt check --offline
+FAIL  unique_keys             1 duplicate PMIDs in papers; 0 duplicate (trial, paper) links
+```
+
+(Only the FAIL lines are shown; the other checks printed PASS. The same cases run as tests.)
+
+**What this is not.** It is a batch pipeline over about 500 public records, not a streaming
+system. There is no money or ledger, nothing is double-entry, and no one downstream depends on
+the tables: nobody is billed or harmed if a link is wrong, so the checks have never been
+tested against real consequences. The checks catch missing, repeated, stale and altered data
+between two public sources and our tables. They say nothing about whether a link is *correct*
+(that is the labelled sample above) and nothing about the sources being right. The live checks
+are day-level (see the limit above).
+
 ## Honest limits
 
 - **One machine, DuckDB, not Spark.** About 500 trials and 700 papers. The last section says
@@ -125,6 +207,7 @@ compare counts and IDs with what the sources said:
 - `cache_fresh`: nothing older than `--max-age-days` (default 7).
 - `provenance`: no row without provenance, every link traces to a stored record version, and
   every row comes from the latest ingest.
+- `unique_keys`: no repeated PMID in `papers`, no repeated (NCT ID, PMID) pair in `links`.
 - Live (skip with `--offline`): the source's current total, and the trials updated upstream since
   the snapshot day, compared ID by ID with ours.
 
