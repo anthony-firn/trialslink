@@ -4,12 +4,26 @@ version = "0.1.0"
 description = "Link ClinicalTrials.gov trials to their PubMed publications, with provenance and completeness checks."
 readme = "README.md"
 license = "MIT"
+authors = [{ name = "Anthony Firn" }]
 requires-python = ">=3.12"
+keywords = ["clinical-trials", "pubmed", "entity-resolution", "duckdb", "parquet"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
 dependencies = [
     "duckdb==2.0.1",
     "httpx==0.29.0",
     "pyarrow==26.0.1",
 ]
+
+[project.urls]
+Repository = "https://github.com/anthony-firn/trialslink"
+Issues = "https://github.com/anthony-firn/trialslink/issues"
 
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "ruff==0.17.6"]

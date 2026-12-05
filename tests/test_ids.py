@@ -1,6 +1,6 @@
 import pytest
 
-from trialslink.ids import find_ncts, normalize_doi, normalize_pmid
+from trialslink.ids import doi_key, find_ncts, normalize_doi, normalize_pmid
 
 
 def test_find_ncts_normalizes_and_dedupes():
@@ -21,7 +21,7 @@ def test_find_ncts_normalizes_and_dedupes():
         ("10.1002%2Fppul.23547", "10.1002/ppul.23547"),
         (
             "10.1002/1097-4679(198607)42:4<552::AID-JCLP2270420416>3.0.CO;2-8",
-            "10.1002/1097-4679(198607)42:43.0.co;2-8",
+            "10.1002/1097-4679(198607)42:4<552::aid-jclp2270420416>3.0.co;2-8",
         ),
         (
             "J Clin Psychol. 1986. doi: 10.1002/1097-4679(198607)42:43.0.co;2-8.",
@@ -41,3 +41,10 @@ def test_normalize_pmid():
     assert normalize_pmid("PMC123") is None
     assert normalize_pmid("0") is None
     assert normalize_pmid(None) is None
+
+
+def test_doi_key_matches_a_sici_doi_to_its_stripped_citation():
+    real = normalize_doi("10.1002/1097-4679(198607)42:4<552::AID-JCLP2270420416>3.0.CO;2-8")
+    cited = normalize_doi("J Clin Psychol. 1986. doi: 10.1002/1097-4679(198607)42:43.0.co;2-8.")
+    assert real != cited and doi_key(real) == doi_key(cited) == cited
+    assert doi_key("10.1002/ppul.23547") == "10.1002/ppul.23547" and doi_key(None) is None

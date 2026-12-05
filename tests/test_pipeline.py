@@ -1,4 +1,5 @@
 import csv
+import json
 import shutil
 
 import httpx
@@ -114,3 +115,30 @@ def test_layout_comparison_counts_files(ingested):
     res = {r["layout"]: r for r in layout_comparison(ingested, scale=2, runs=2)}
     assert res["one file"]["files"] == 1
     assert res["by start_year"]["files"] > 1 and res["by status"]["files"] > 1
+
+
+def test_efetch_gaps_are_asked_again_past_the_cache(tmp_path):
+    study = {
+        "protocolSection": {
+            "identificationModule": {"nctId": "NCT00000001"},
+            "referencesModule": {"references": [{"pmid": "11", "type": "RESULT"}]},
+        }
+    }
+    article = b"<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>11</PMID>"
+    article += b"</MedlineCitation></PubmedArticle></PubmedArticleSet>"
+    efetches = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/studies"):
+            return httpx.Response(200, json={"totalCount": 1, "studies": [study]})
+        if request.url.path.endswith("esearch.fcgi"):
+            return httpx.Response(200, json={"esearchresult": {"count": "0", "idlist": []}})
+        efetches.append(request)
+        # The first answer silently drops the PMID, as efetch sometimes does. The second ask has
+        # the same ID list, so only a request past the cache can get the article.
+        return httpx.Response(200, content=article if len(efetches) > 1 else b"<PubmedArticleSet/>")
+
+    data = tmp_path / "data"
+    assert run(data, "ingest", "--condition", "x", transport=httpx.MockTransport(handle)) == 0
+    assert len(efetches) == 2
+    assert json.loads((data / "manifest.json").read_text())["absent_pmids"] == []

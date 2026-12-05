@@ -12,6 +12,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from .fetch import load
+from .ids import doi_key
 from .records import paper_rows, trial_rows
 
 REVIEW_TYPES = {"Review", "Systematic Review", "Meta-Analysis"}
@@ -48,12 +49,16 @@ def resolve(trials: list[dict], papers: list[dict]) -> tuple[list[dict], list[di
     canon = {n: t["nct_id"] for t in trials for n in [t["nct_id"], *t["aliases"]]}
     trial_by_id = {t["nct_id"]: t for t in trials}
     by_pmid = {p["pmid"]: p for p in papers}
-    by_doi = {p["doi"]: p["pmid"] for p in papers if p["doi"]}
+    pmids_by_key = defaultdict(set)
+    for p in papers:
+        pmids_by_key[doi_key(p["doi"])].add(p["pmid"])
+    # A key two papers share is ambiguous, so it can't resolve a citation on its own.
+    by_doi = {k: v.pop() for k, v in pmids_by_key.items() if k and len(v) == 1}
     evidence: dict[tuple[str, str], set[str]] = defaultdict(set)
     unresolved = []
     for t in trials:  # side 1: what the trial record says
         for ref in t["references"]:
-            pmid = ref["pmid"] or by_doi.get(ref["doi"])
+            pmid = ref["pmid"] or by_doi.get(doi_key(ref["doi"]))
             if pmid not in by_pmid:
                 unresolved.append({"nct_id": t["nct_id"], **ref})
                 continue
@@ -61,7 +66,8 @@ def resolve(trials: list[dict], papers: list[dict]) -> tuple[list[dict], list[di
             ev.add("ctgov_" + ref["type"].lower())
             if not ref["pmid"]:
                 ev.add("via_doi")
-            if ref["doi"] and by_pmid[pmid]["doi"] not in (None, ref["doi"]):
+            paper_doi = by_pmid[pmid]["doi"]
+            if ref["doi"] and paper_doi and doi_key(ref["doi"]) != doi_key(paper_doi):
                 ev.add("doi_conflict")
     for p in papers:  # side 2: what the PubMed record says
         for field, tag in (("databank_ncts", "pubmed_databank"), ("text_ncts", "pubmed_abstract")):

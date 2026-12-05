@@ -21,9 +21,7 @@ def normalize_pmid(raw: str | int | None) -> str | None:
 
 def normalize_doi(raw: str | None) -> str | None:
     """Pull one DOI out of a URL, a 'doi:' string or a citation; lowercase it (DOIs ignore case)."""
-    # Old Wiley DOIs contain "<...>" (SICI), which HTML-stripped citations lose. Drop it on
-    # every side so the two forms compare equal.
-    m = DOI_RE.search(re.sub(r"<[^>]*>", "", unquote(raw or "")))
+    m = DOI_RE.search(unquote(raw or ""))
     if not m:
         return None
     doi = m.group(0)
@@ -31,3 +29,10 @@ def normalize_doi(raw: str | None) -> str | None:
     while doi and (doi[-1] in ".,;]" or (doi[-1] == ")" and doi.count(")") > doi.count("("))):
         doi = doi[:-1]
     return doi.lower()
+
+
+def doi_key(doi: str | None) -> str | None:
+    """A key for matching DOIs across sources, not a DOI. Old Wiley DOIs contain "<...>" (SICI),
+    which HTML-stripped citations lose, so the key drops it on both sides. Two DOIs can share a
+    key; callers must treat a shared key as ambiguous."""
+    return re.sub(r"<[^>]*>", "", doi) if doi else None

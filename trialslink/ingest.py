@@ -38,9 +38,10 @@ def esearch(f: Fetcher, terms: list[str]) -> list[Response]:
     return [f.fetch("pubmed", EUTILS + "esearch.fcgi", form=x, validate=valid_json) for x in forms]
 
 
-def efetch(f: Fetcher, pmids: list[str]) -> list[Response]:
+def efetch(f: Fetcher, pmids: list[str], refresh: bool = False) -> list[Response]:
+    url = EUTILS + "efetch.fcgi"
     forms = [{"db": "pubmed", "retmode": "xml", "id": ",".join(c)} for c in batched(pmids, 200)]
-    return [f.fetch("pubmed", EUTILS + "efetch.fcgi", form=x, validate=valid_xml) for x in forms]
+    return [f.fetch("pubmed", url, form=x, validate=valid_xml, refresh=refresh) for x in forms]
 
 
 def ingest(f: Fetcher, data_dir: Path, condition: str, page_size: int = 100) -> dict:
@@ -61,10 +62,10 @@ def ingest(f: Fetcher, data_dir: Path, condition: str, page_size: int = 100) -> 
     found = {pmid for s in searches for pmid in esearch_result(s)[1]}
     requested = sorted({r["pmid"] for r in refs if r["pmid"]} | found, key=int)
     fetches = efetch(f, requested)
-    # efetch silently drops IDs it can't return. Ask once more for the gaps, so a failed batch
-    # isn't mistaken for PMIDs that don't exist.
+    # efetch silently drops IDs it can't return. Ask once more for the gaps, past the cache (the
+    # gap can be a whole earlier batch), so a failed batch isn't mistaken for missing PMIDs.
     missing = sorted(set(requested) - {p["pmid"] for p in paper_rows(fetches)}, key=int)
-    fetches += efetch(f, missing)
+    fetches += efetch(f, missing, refresh=True)
     absent = sorted(set(missing) - {p["pmid"] for p in paper_rows(fetches)}, key=int)
     manifest = {
         "condition": condition,

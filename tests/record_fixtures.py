@@ -3,8 +3,8 @@
     python tests/record_fixtures.py
 
 Records one small ingest (Emery-Dreifuss muscular dystrophy, 4 trials per page so pagination is
-exercised). Parts of the PubMed XML the pipeline never reads (references, authors, MeSH and so
-on) are removed to keep the fixture small.
+exercised). Parts of the PubMed XML the pipeline never reads (references, authors, MeSH,
+copyright lines) are removed, and each abstract is cut to the NCT IDs it names.
 """
 
 from __future__ import annotations
@@ -21,6 +21,23 @@ import httpx
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tests.conftest import CONDITION, CREDENTIALS, FIXTURES  # noqa: E402
 from trialslink.__main__ import main  # noqa: E402
+from trialslink.ids import find_ncts  # noqa: E402
+
+
+def trim(body: bytes) -> bytes:
+    """Drop what the pipeline never reads, and cut each abstract to the NCT IDs it names."""
+    body = re.sub(
+        rb"<(ReferenceList|AuthorList|MeshHeadingList|History|GrantList|ChemicalList|"
+        rb"KeywordList|CopyrightInformation)\b.*?</\1>",
+        b"",
+        body,
+        flags=re.S,
+    )
+
+    def cut(m: re.Match) -> bytes:
+        return m[1] + " ".join(["[trimmed]", *find_ncts(m[2].decode())]).encode() + m[3]
+
+    return re.sub(rb"(<AbstractText\b[^>]*>)(.*?)(</AbstractText>)", cut, body, flags=re.S)
 
 
 class Recorder(httpx.HTTPTransport):
@@ -32,13 +49,7 @@ class Recorder(httpx.HTTPTransport):
         response = super().handle_request(request)
         body = response.read()
         if b"<PubmedArticleSet" in body:
-            body = re.sub(
-                rb"<(ReferenceList|AuthorList|MeshHeadingList|History|GrantList|"
-                rb"ChemicalList|KeywordList)\b.*?</\1>",
-                b"",
-                body,
-                flags=re.S,
-            )
+            body = trim(body)
         form = parse_qsl(request.content.decode()) if request.method == "POST" else []
         url = request.url.copy_remove_param("email").copy_remove_param("api_key")
         self.lines.append(

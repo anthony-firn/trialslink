@@ -11,17 +11,21 @@ fail loudly when data is missing or stale, and Parquet tables you query with Duc
 python -m trialslink ingest     # fetch trials, then their papers, into a raw cache (resumable)
 python -m trialslink link       # parse the cache, resolve links, write Parquet tables
 python -m trialslink check      # completeness and freshness checks; exits 1 on any FAIL
-python -m trialslink report     # counts, a hand-check sample, a layout comparison
+python -m trialslink report     # counts, a labelled sample, a layout comparison
 ```
 
 ## Last run (2026-12-05, Duchenne muscular dystrophy)
 
-Full numbers in [`report/REPORT.md`](report/REPORT.md); the 20 hand-checked links, with my label
-and reason for each, in [`report/sample.csv`](report/sample.csv).
+Full numbers in [`report/REPORT.md`](report/REPORT.md). Precision comes from a sample of 20
+links, each labelled with a reason in [`report/labels.csv`](report/labels.csv) (labels drafted
+with AI assistance; a small sample, so treat the rates as rough).
 
 - 36 requests, 23 seconds, no retries needed: 507 trials (ClinicalTrials.gov reported 507),
   732 PubMed records (all requested PMIDs returned), 884 trial-paper links. Every check passed.
-- **High-confidence links: 7 of 7 sampled were right.** 207 high links cover 123 trials.
+  (This run spaced ClinicalTrials.gov requests 1 s apart; the default is now 1.3 s.)
+- **High-confidence links: 7 of 7 sampled were right.** Seven is a small sample: it is still
+  consistent with a true rate as low as about 65% (95% Wilson interval). 207 high links cover
+  123 trials.
 - **Medium: 3 of 7.** The misses: three papers that mention an NCT ID in the abstract without
   being about the trial (a mouse study naming the trial its dose went to, a treatment-guidance
   paper, an extension study naming its parent trial), and a 2017 review that a trial registered
@@ -34,16 +38,17 @@ and reason for each, in [`report/sample.csv`](report/sample.csv).
 - 148 of 245 completed trials have no high or medium link. That means no link was found, not
   that the trial is unpublished.
 - The DOI cross-check first flagged 3 conflicts. All 3 were false: old Wiley DOIs contain
-  `<...>`, which the trial records had lost. The normalizer now drops it on both sides.
+  `<...>`, which the trial records had lost. Tables keep the real DOI; matching uses a separate
+  key without the `<...>` part, and a key two papers share is treated as ambiguous.
 
-**Layout.** At 507 rows, one file is fastest and smallest; partitioning by start year made 29
-files, 3x the bytes and roughly 2x the query time. On synthetic data (real rows x 1000, 507k
-rows) what mattered was row groups, not pruning: the join query took about 100 ms on one file
-with one row group and about 45 ms with 8 row groups or 29 year partitions. With one row group
-DuckDB reads the file on one thread (89 ms with 1 thread, 105 ms with 16). Partitioning by status
-barely helped the status-filtered query (77-98 ms), because pruning left one big file with one
-row group.
-Synthetic copies compress better than real data would; treat that table as a direction, not a
+**Layout** (all figures from `report/REPORT.md`). At 507 rows, one file is fastest and
+smallest: partitioning by start year made 29 files, 223 KB instead of 72, and every query about
+2-2.5x slower (the join, q3, 9.0 ms instead of 4.5). On synthetic data (real rows x 1000, 507k
+rows) row groups mattered more than pruning. The join took 137 ms on one file with one row
+group, 61 ms with 8 row groups and 59 ms with 29 year partitions. On one thread all of them take
+107-124 ms, so the gain is parallel reading: one row group is read by one thread. Partitioning by
+status left the status-filtered join at 125 ms, because pruning keeps one big file with one row
+group. Synthetic copies compress better than real data; treat that table as a direction, not a
 benchmark. The pipeline still writes trials partitioned by start year: at this size that costs
 more than it saves, and the comparison is there to show it.
 
@@ -55,8 +60,8 @@ more than it saves, and the comparison is there to show it.
   field, or an NCT ID in the title or abstract. A paper that never names its trial is invisible
   here. There is no title or author matching.
 - **Confidence tiers are hand-written rules, not a trained model,** and the precision above
-  comes from 20 links I labelled. That is a sanity check, not a measurement with tight error
-  bars. The obvious next rule: only count an abstract mention when it reads like the paper's own
+  comes from 20 labelled links (labels drafted with AI assistance). That is a sanity check, not
+  a measurement with tight error bars. The obvious next rule: only count an abstract mention when it reads like the paper's own
   registration ("ClinicalTrials.gov identifier: NCT..."), not a citation of another trial.
 - **Day-level freshness.** ClinicalTrials.gov exposes update dates, not times, so a trial updated
   twice on the snapshot day can't be told apart.
@@ -70,15 +75,16 @@ asking only for the modules it uses. Then it searches PubMed (E-utilities) for e
 obsolete alias, in both the registry field (`[si]`) and the title/abstract (`[tiab]`), plus any
 DOI a trial cites without a PMID. Finally it fetches every PubMed record found either way.
 
-- ClinicalTrials.gov at 1 request/s; NCBI under its 3 requests/s limit (10/s with
-  `NCBI_API_KEY`). Retries follow `Retry-After`, otherwise back off exponentially. If a server
+- ClinicalTrials.gov requests 1.3 s apart (about 46 a minute, under the ~50 a minute often
+  cited for its API; I didn't find a limit in its API spec). NCBI under its 3 requests/s limit
+  (10/s with `NCBI_API_KEY`). Retries follow `Retry-After`, otherwise back off exponentially. If a server
   asks for more than two minutes, the run stops and says so; running it again resumes.
 - Every response is cached as `data/raw/<source>/<key>.body` plus a `.json` with the URL, fetch
   time and SHA-256. The `.json` is written last, so a half-written response is fetched again.
   A body that doesn't parse (truncated XML, an NCBI error sent with HTTP 200) is retried and never
   cached. `--refresh` fetches everything again.
-- PubMed's efetch silently drops IDs it can't return. Missing PMIDs are asked for once more, so
-  a failed batch isn't mistaken for PMIDs that don't exist.
+- PubMed's efetch silently drops IDs it can't return. Missing PMIDs are asked for once more,
+  past the cache, so a failed batch isn't mistaken for PMIDs that don't exist.
 - Contact details: set `TRIALSLINK_EMAIL` and NCBI gets it as `email` and in the User-Agent.
   Nothing is sent if it isn't set. Credentials are added at request time and never cached.
 
@@ -125,7 +131,8 @@ compare counts and IDs with what the sources said:
 **Report** (`report.py`). Counts, a 20-link sample taken in turn from each tier (fixed order),
 precision per tier from the labels in `report/labels.csv`, and the trials table written four ways
 (one file, one file with 64k-row groups, by start year, by status) with file and row-group counts,
-size and median query times. `--scale 1 1000` adds a synthetic run at 1000x the rows.
+size, median query times, and the join again on one thread. `--scale 1 1000` adds a synthetic
+run at 1000x the rows.
 
 ## Run it
 
@@ -134,10 +141,15 @@ Python 3.12+.
 ```
 python -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
+export TRIALSLINK_EMAIL=you@example.org   # NCBI asks for a contact address; yours, not this one
 python -m trialslink ingest --condition "Duchenne muscular dystrophy"
 python -m trialslink link && python -m trialslink check && python -m trialslink report
 pytest -q        # recorded fixtures, no network (tests/record_fixtures.py re-records them)
 ```
+
+NCBI asks that jobs of more than about 100 requests run on weekends or between 9 pm and 5 am
+US Eastern time. The default condition needs about 36. A broader condition can need many more:
+check the PubMed search count printed by `ingest` first.
 
 Query the tables directly:
 
@@ -164,6 +176,16 @@ GROUP BY ALL ORDER BY papers;
   partitions.
 - **Checks** become per-partition: counts per source file against the source's manifest, and an
   alert when a daily update file doesn't arrive.
+
+## Data and attribution
+
+The records come from ClinicalTrials.gov and PubMed, run by the US National Library of Medicine;
+see their terms of use (some PubMed abstracts are under publisher copyright). The raw cache and
+the Parquet tables stay in `data/`, which isn't committed. `report/sample.csv` and
+`report/labels.csv` hold only IDs, titles, years, publication types and the label notes.
+`tests/fixtures/edmd.jsonl` is a recorded small run with PubMed XML trimmed by
+`tests/record_fixtures.py`: no author lists, references or copyright lines, and each abstract cut
+to the NCT IDs it names.
 
 ## Licence
 

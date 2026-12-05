@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from trialslink.fetch import Fetcher, FetchError, retry_after
-from trialslink.records import valid_xml
+from trialslink.records import valid_json, valid_xml
 
 URL = "https://example.test/efetch"
 
@@ -99,3 +99,11 @@ def test_meta_records_url_time_and_hash(tmp_path):
     meta = json.loads(next(tmp_path.rglob("*.json")).read_text())
     assert meta["url"] == URL + "?id=9" and meta["sha256"] == resp.sha256
     assert datetime.fromisoformat(meta["fetched_at"]).tzinfo is not None
+
+
+def test_valid_json_names_the_problem_instead_of_raising():
+    assert valid_json(b'{"studies": []}') is None
+    assert valid_json(b'{"esearchresult": {"count": "0", "idlist": []}}') is None
+    assert valid_json(b"[1, 2]") == "expected a JSON object, got list"
+    assert valid_json(b'{"error": "API rate limit exceeded"}').startswith("unexpected body")
+    assert valid_json(b"<html>").startswith("invalid JSON")

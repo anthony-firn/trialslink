@@ -28,11 +28,12 @@ Links by tier and by which source knows about them (`found_by`):
 | medium | ctgov+pubmed | 8 |
 | medium | pubmed | 39 |
 
-## Hand-checked sample
+## Labelled sample
 
-20 links, taken in turn from each tier in a fixed order (md5 of the IDs). A link is
-correct when the paper reports this trial: its results, its protocol, or an analysis of its data.
-Labels and reasons are in `sample.csv`.
+20 links, taken in turn from each tier in a fixed order (md5 of the IDs), each labelled
+with a reason in `labels.csv` (labels drafted with AI assistance). A link is correct when the
+paper reports this trial: its results, its protocol, or an analysis of its data. With about 7
+links per tier, treat these rates as rough.
 
 | tier | correct | judged | precision |
 |---|---|---|---|
@@ -43,22 +44,24 @@ Labels and reasons are in `sample.csv`.
 ## Parquet layout comparison
 
 The trials table written 4 ways, same rows. Median of 15 warm runs per query, in ms,
-DuckDB 2.0.1, one machine.
+DuckDB 2.0.1, one shared machine. Each query runs on all threads; the last column
+repeats q3 on one thread. Tables marked synthetic copy each real row N times with a suffixed NCT
+ID: the real distribution at N times the volume, but copies compress better than real data.
 
 **real rows**
 
-| layout | files | row groups | KB | q1 count by status | q2 started 2015-2020 | q3 completed, no confident link |
-|---|---|---|---|---|---|---|
-| one file | 1 | 1 | 72 | 1.19 | 0.85 | 3.62 |
-| one file, 64k-row groups | 1 | 1 | 72 | 1.05 | 0.89 | 3.39 |
-| by start_year | 29 | 29 | 223 | 3.24 | 1.89 | 6.98 |
-| by status | 11 | 11 | 127 | 1.6 | 1.58 | 3.86 |
+| layout | files | row groups | KB | q1 count by status | q2 started 2015-2020 | q3 completed, no confident link | q3 on 1 thread |
+|---|---|---|---|---|---|---|---|
+| one file | 1 | 1 | 72 | 1.45 | 1.07 | 4.46 | 3.86 |
+| one file, 64k-row groups | 1 | 1 | 72 | 1.48 | 1.2 | 4.67 | 3.81 |
+| by start_year | 29 | 29 | 223 | 3.57 | 2.55 | 9.02 | 8.7 |
+| by status | 11 | 11 | 127 | 2.18 | 2.11 | 5.53 | 3.95 |
 
 **synthetic: real rows x 1000**
 
-| layout | files | row groups | KB | q1 count by status | q2 started 2015-2020 | q3 completed, no confident link |
-|---|---|---|---|---|---|---|
-| one file | 1 | 1 | 2390 | 3.06 | 1.44 | 105.27 |
-| one file, 64k-row groups | 1 | 8 | 3197 | 2.13 | 1.46 | 50.41 |
-| by start_year | 29 | 29 | 3478 | 3.31 | 1.84 | 51.95 |
-| by status | 11 | 11 | 2966 | 2.16 | 2.78 | 96.17 |
+| layout | files | row groups | KB | q1 count by status | q2 started 2015-2020 | q3 completed, no confident link | q3 on 1 thread |
+|---|---|---|---|---|---|---|---|
+| one file | 1 | 1 | 2391 | 4.21 | 2.25 | 136.51 | 110.82 |
+| one file, 64k-row groups | 1 | 8 | 3197 | 3.19 | 1.9 | 61.28 | 121.0 |
+| by start_year | 29 | 29 | 3478 | 4.29 | 2.82 | 58.74 | 123.52 |
+| by status | 11 | 11 | 2966 | 2.28 | 2.88 | 124.59 | 107.06 |

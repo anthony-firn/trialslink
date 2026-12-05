@@ -1,4 +1,4 @@
-"""Report: counts, a hand-check sample with measured precision, and a Parquet layout comparison."""
+"""Report: counts, precision on a labelled sample, and a Parquet layout comparison."""
 
 from __future__ import annotations
 
@@ -41,10 +41,11 @@ LAYOUTS = {
     "by start_year": ("start_year", 2**20),
     "by status": ("status", 2**20),
 }
+Q3 = "q3 completed, no confident link"
 LAYOUT_QUERIES = {
     "q1 count by status": "SELECT status, count(*) FROM trials GROUP BY status",
     "q2 started 2015-2020": "SELECT count(*) FROM trials WHERE start_year BETWEEN 2015 AND 2020",
-    "q3 completed, no confident link": """SELECT count(*) FROM trials t
+    Q3: """SELECT count(*) FROM trials t
         WHERE status = 'COMPLETED' AND NOT EXISTS (SELECT 1 FROM links l
         WHERE l.nct_id = t.nct_id AND l.confidence <> 'low')""",
 }
@@ -83,7 +84,7 @@ def time_query(con: duckdb.DuckDBPyConnection, sql: str, runs: int) -> float:
 
 
 def layout_comparison(data_dir: Path, scale: int = 1, runs: int = 15) -> list[dict]:
-    """Write the trials table three ways and time the same queries on each."""
+    """Write the trials table in each of the LAYOUTS and time the same queries on each."""
     src = connect(data_dir)
     # Copies get suffixed NCT IDs, so scale > 1 is synthetic volume with the real distribution.
     copy = "SELECT * REPLACE (nct_id || '-' || i AS nct_id) FROM {}, range({}) r(i)"
@@ -103,6 +104,9 @@ def layout_comparison(data_dir: Path, scale: int = 1, runs: int = 15) -> list[di
             row["KB"] = sum(f.stat().st_size for f in files) // 1024
             for name, sql in LAYOUT_QUERIES.items():
                 row[name] = time_query(con, sql, runs)
+            # The same join on one thread: shows how much of q3's time is parallel reading.
+            con.execute("SET threads = 1")
+            row["q3 on 1 thread"] = time_query(con, LAYOUT_QUERIES[Q3], runs)
             results.append(row)
     return results
 
@@ -147,18 +151,21 @@ Links by tier and by which source knows about them (`found_by`):
 
 {md_table(["confidence", "found_by", "links"], con.execute(BY_TIER).fetchall())}
 
-## Hand-checked sample
+## Labelled sample
 
-{len(rows)} links, taken in turn from each tier in a fixed order (md5 of the IDs). A link is
-correct when the paper reports this trial: its results, its protocol, or an analysis of its data.
-Labels and reasons are in `sample.csv`.
+{len(rows)} links, taken in turn from each tier in a fixed order (md5 of the IDs), each labelled
+with a reason in `labels.csv` (labels drafted with AI assistance). A link is correct when the
+paper reports this trial: its results, its protocol, or an analysis of its data. With about 7
+links per tier, treat these rates as rough.
 
 {md_table(["tier", "correct", "judged", "precision"], precision(rows))}
 
 ## Parquet layout comparison
 
 The trials table written {len(LAYOUTS)} ways, same rows. Median of 15 warm runs per query, in ms,
-DuckDB {duckdb.__version__}, one machine.
+DuckDB {duckdb.__version__}, one shared machine. Each query runs on all threads; the last column
+repeats q3 on one thread. Tables marked synthetic copy each real row N times with a suffixed NCT
+ID: the real distribution at N times the volume, but copies compress better than real data.
 
 {layouts_md}
 """

@@ -25,8 +25,9 @@ def make_fetcher(data_dir: Path, refresh: bool, transport: httpx.BaseTransport |
     agent = f"trialslink/{__version__}" + (f" (mailto:{email})" if email else "")
     headers = {"User-Agent": agent}
     client = httpx.Client(timeout=60, headers=headers, transport=transport, follow_redirects=True)
-    # NCBI allows 3 requests/s without a key and 10 with one; we stay under both.
-    intervals = {"ctgov": 1.0, "pubmed": 0.15 if api_key else 0.4}
+    # NCBI allows 3 requests/s without a key and 10 with one; we stay under both. For
+    # ClinicalTrials.gov, 1.3 s apart keeps under the ~50 a minute often cited for its API.
+    intervals = {"ctgov": 1.3, "pubmed": 0.15 if api_key else 0.4}
     return Fetcher(data_dir / "raw", client, intervals, {"pubmed": ncbi}, refresh=refresh)
 
 
@@ -42,7 +43,7 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     p = sub.add_parser("check", help="completeness and freshness checks; exit 1 on any FAIL")
     p.add_argument("--max-age-days", type=float, default=7.0)
     p.add_argument("--offline", action="store_true", help="don't ask ClinicalTrials.gov")
-    p = sub.add_parser("report", help="counts, hand-check sample, layout comparison")
+    p = sub.add_parser("report", help="counts, labelled sample, layout comparison")
     p.add_argument("--out", type=Path, default=Path("report"))
     p.add_argument("--sample", type=int, default=20)
     p.add_argument("--scale", type=int, nargs="+", default=[1], help="layout test sizes, x rows")

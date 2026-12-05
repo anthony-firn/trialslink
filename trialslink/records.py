@@ -16,6 +16,8 @@ def valid_json(body: bytes) -> str | None:
         data = json.loads(body)
     except ValueError as e:
         return f"invalid JSON ({e})"
+    if not isinstance(data, dict):
+        return f"expected a JSON object, got {type(data).__name__}"
     ok = isinstance(data.get("studies"), list) or "count" in data.get("esearchresult", {})
     return None if ok else f"unexpected body: {body[:200]!r}"
 

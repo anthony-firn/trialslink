@@ -93,12 +93,13 @@ class Fetcher:
         params: dict | None = None,
         form: dict | None = None,
         validate: Validator | None = None,
+        refresh: bool = False,
     ) -> Response:
         params, form = params or {}, form or {}
         blob = json.dumps([url, sorted(params.items()), sorted(form.items())])
         key = sha256(blob.encode())[:24]
         meta_path = self.cache_dir / source / f"{key}.json"
-        if meta_path.exists() and not self.refresh:
+        if meta_path.exists() and not (refresh or self.refresh):
             self.stats["cache_hits"] += 1
             return load(self.cache_dir, source, key)
         # Credentials and contact details go on the wire only; never into the key or the cache.

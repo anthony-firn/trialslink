@@ -88,3 +88,20 @@ def test_link_keeps_hashes_of_both_records():
     links, _ = resolve([trial("NCT00000001", [("11", "DERIVED", None)])], [paper("11")])
     link = one(links, "NCT00000001", "11")
     assert link["trial_content_hash"] == "tNCT00000001" and link["paper_content_hash"] == "p11"
+
+
+SICI = "10.1002/(sici)1097-4598(199606)19:6<777::aid-mus15>3.0.co;2-i"
+SICI_CITED = "10.1002/(sici)1097-4598(199606)19:63.0.co;2-i"  # as trial records print it
+
+
+def test_sici_doi_is_kept_and_matches_its_stripped_citation():
+    links, _ = resolve([trial("NCT00000001", [("11", "RESULT", SICI_CITED)])], [paper("11", SICI)])
+    link = one(links, "NCT00000001", "11")
+    assert link["doi"] == SICI and "doi_conflict" not in link["evidence"]
+
+
+def test_a_doi_key_two_papers_share_resolves_nothing():
+    twin = SICI.replace("<777::aid-mus15>", "<790::aid-mus16>")
+    t = trial("NCT00000001", [(None, "RESULT", SICI_CITED)])
+    links, unresolved = resolve([t], [paper("11", SICI), paper("12", twin)])
+    assert links == [] and unresolved[0]["doi"] == SICI_CITED
