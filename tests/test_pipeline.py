@@ -8,7 +8,6 @@ from conftest import Replay, ingest_args, run
 from trialslink.link import connect
 from trialslink.report import layout_comparison
 
-
 TABLES = ("trials", "papers", "links")
 
 
