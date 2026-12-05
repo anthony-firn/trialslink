@@ -1,0 +1,116 @@
+import csv
+import shutil
+
+import httpx
+from conftest import Replay, ingest_args, run
+
+from trialslink.link import connect
+from trialslink.report import layout_comparison
+
+
+def test_offline_check_passes_on_a_clean_run(ingested, capsys):
+    assert run(ingested, "check", "--offline") == 0
+    out = capsys.readouterr().out
+    assert "FAIL" not in out and "PASS  ctgov_complete" in out
+
+
+def test_second_ingest_is_served_from_cache(ingested):
+    replay = Replay()
+    assert run(ingested, *ingest_args(), transport=replay) == 0
+    assert replay.calls == []
+
+
+def test_partial_failure_stops_loudly_then_resumes(tmp_path, capsys):
+    data = tmp_path / "data"
+    assert run(data, *ingest_args(), transport=Replay(fail={"efetch": 99})) == 2
+    assert run(data, "check", "--offline") == 1
+    assert "FAIL  ingest_finished" in capsys.readouterr().out
+    replay = Replay()
+    assert run(data, *ingest_args(), transport=replay) == 0
+    assert replay.calls and not any(c.endswith("/studies") for c in replay.calls)
+
+
+def test_missing_rows_fail_even_though_the_data_is_fresh(ingested, capsys):
+    shutil.rmtree(sorted((ingested / "tables" / "trials").iterdir())[0])
+    assert run(ingested, "check", "--offline") == 1
+    out = capsys.readouterr().out
+    assert "PASS  cache_fresh" in out and "FAIL  ctgov_complete" in out
+
+
+def test_stale_cache_fails(ingested, capsys):
+    assert run(ingested, "check", "--offline", "--max-age-days", "0") == 1
+    assert "FAIL  cache_fresh" in capsys.readouterr().out
+
+
+def test_altered_raw_response_fails(ingested, capsys):
+    body = next((ingested / "raw" / "ctgov").glob("*.body"))
+    body.write_bytes(body.read_bytes() + b" ")
+    assert run(ingested, "check", "--offline") == 1
+    assert "FAIL  cache_integrity" in capsys.readouterr().out
+
+
+def source(ingested, moved: bool) -> httpx.MockTransport:
+    """ClinicalTrials.gov as it answers the live checks; `moved` adds a trial updated today."""
+    total = connect(ingested).execute("SELECT count(*) FROM trials").fetchone()[0]
+    new = [
+        {
+            "protocolSection": {
+                "identificationModule": {"nctId": "NCT09999999"},
+                "statusModule": {"lastUpdatePostDateStruct": {"date": "2999-01-01"}},
+            }
+        }
+    ]
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        studies = new if moved and "filter.advanced" in request.url.params else []
+        return httpx.Response(200, json={"totalCount": total + moved, "studies": studies})
+
+    return httpx.MockTransport(handle)
+
+
+def test_live_check_passes_when_source_has_not_moved(ingested, capsys):
+    assert run(ingested, "check", transport=source(ingested, moved=False)) == 0
+    assert "PASS  source_unchanged" in capsys.readouterr().out
+
+
+def test_live_check_fails_when_source_has_moved(ingested, capsys):
+    assert run(ingested, "check", transport=source(ingested, moved=True)) == 1
+    out = capsys.readouterr().out
+    assert "FAIL  source_count" in out and "FAIL  source_unchanged" in out
+
+
+def test_every_row_has_provenance(ingested):
+    con = connect(ingested)
+    for table in ("trials", "papers"):
+        bad = con.execute(f"""SELECT count(*) FROM {table} WHERE source_url NOT LIKE 'https://%'
+            OR length(content_hash) <> 64 OR fetched_at IS NULL""").fetchone()[0]
+        assert bad == 0
+
+
+def test_report_sample_and_precision(ingested, tmp_path):
+    out = tmp_path / "report"
+    assert run(ingested, "report", "--out", str(out), "--sample", "4") == 0
+    rows = list(csv.DictReader((out / "sample.csv").read_text().splitlines()))
+    assert len(rows) == 4 and {r["confidence"] for r in rows} >= {"high", "low"}
+    with (out / "labels.csv").open("w", newline="") as fh:
+        w = csv.DictWriter(fh, ["nct_id", "pmid", "label", "why"])
+        w.writeheader()
+        for r in rows:
+            w.writerow(
+                {
+                    "nct_id": r["nct_id"],
+                    "pmid": r["pmid"],
+                    "why": "test",
+                    "label": "correct" if r["confidence"] == "high" else "wrong",
+                }
+            )
+    assert run(ingested, "report", "--out", str(out), "--sample", "4") == 0
+    high = sum(r["confidence"] == "high" for r in rows)
+    text = (out / "REPORT.md").read_text()
+    assert f"| high | {high} | {high} | 100% |" in text and f"| low | 0 | {4 - high} | 0% |" in text
+
+
+def test_layout_comparison_counts_files(ingested):
+    res = {r["layout"]: r for r in layout_comparison(ingested, scale=2, runs=2)}
+    assert res["one file"]["files"] == 1
+    assert res["by start_year"]["files"] > 1 and res["by status"]["files"] > 1
