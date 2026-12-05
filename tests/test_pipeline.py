@@ -8,6 +8,8 @@ from conftest import Replay, ingest_args, run
 from trialslink.link import connect
 from trialslink.report import layout_comparison
 
+TABLES = ("trials", "papers", "links")
+
 
 def test_offline_check_passes_on_a_clean_run(ingested, capsys):
     assert run(ingested, "check", "--offline") == 0
@@ -36,6 +38,25 @@ def test_missing_rows_fail_even_though_the_data_is_fresh(ingested, capsys):
     assert run(ingested, "check", "--offline") == 1
     out = capsys.readouterr().out
     assert "PASS  cache_fresh" in out and "FAIL  ctgov_complete" in out
+
+
+def test_link_twice_gives_the_same_rows_and_no_duplicates(ingested, capsys):
+    def rows():
+        con = connect(ingested)
+        return [con.execute(f"SELECT * FROM {t} ORDER BY ALL").fetchall() for t in TABLES]
+
+    before = rows()
+    assert run(ingested, "link") == 0
+    assert rows() == before
+    assert run(ingested, "check", "--offline") == 0
+    assert "PASS  unique_keys" in capsys.readouterr().out
+
+
+def test_duplicated_rows_fail(ingested, capsys):
+    papers = next((ingested / "tables" / "papers").rglob("*.parquet"))
+    shutil.copy(papers, papers.with_name("copy.parquet"))  # the same papers, loaded twice
+    assert run(ingested, "check", "--offline") == 1
+    assert "FAIL  unique_keys" in capsys.readouterr().out
 
 
 def test_stale_cache_fails(ingested, capsys):

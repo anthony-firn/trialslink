@@ -104,6 +104,11 @@ def run_checks(data_dir: Path, max_age_days: float, live: Fetcher | None = None)
     )
     add("provenance", missing == orphans == stale == 0, detail)
 
+    dup_papers = one("SELECT count(*) - count(DISTINCT pmid) FROM papers")
+    dup_links = one("SELECT count(*) - count(DISTINCT (nct_id, pmid)) FROM links")
+    detail = f"{dup_papers} duplicate PMIDs in papers; {dup_links} duplicate (trial, paper) links"
+    add("unique_keys", dup_papers == dup_links == 0, detail)
+
     if live is not None:
         try:
             live_checks(live, m["condition"], con, min(p.fetched_at for p in pages), add)
