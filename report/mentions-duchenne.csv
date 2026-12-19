@@ -10,6 +10,8 @@ pmid,nct_id,label,why,source
 25209738,NCT01153932,own,DEMAND II results,https://pubmed.ncbi.nlm.nih.gov/25209738/
 25554404,NCT01521546,own,Results of this eplerenone trial,https://pubmed.ncbi.nlm.nih.gov/25554404/
 25907158,NCT01027884,own,DELOS results,https://pubmed.ncbi.nlm.nih.gov/25907158/
+26573217,NCT01396239,own,Three-year results of the randomized eteplirsen trial and its open-label continuation,https://pubmed.ncbi.nlm.nih.gov/26573217/
+26573217,NCT01540409,own,Three-year results of the randomized eteplirsen trial and its open-label continuation,https://pubmed.ncbi.nlm.nih.gov/26573217/
 26799743,NCT02516085,own,Results of this L-arginine and metformin study,https://pubmed.ncbi.nlm.nih.gov/26799743/
 27055247,NCT02383511,own,Phase 1 results of this SMT C1100 study,https://pubmed.ncbi.nlm.nih.gov/27055247/
 27488051,NCT01995032,own,Protocol of this citrulline and metformin trial,https://pubmed.ncbi.nlm.nih.gov/27488051/
@@ -44,6 +46,8 @@ pmid,nct_id,label,why,source
 32024675,NCT01484678,own,ImagingDMD cohort analysis,https://pubmed.ncbi.nlm.nih.gov/32024675/
 32139505,NCT02310906,own,Golodirsen phase 1/2 results,https://pubmed.ncbi.nlm.nih.gov/32139505/
 32184340,NCT01484678,own,ImagingDMD disease trajectory models,https://pubmed.ncbi.nlm.nih.gov/32184340/
+32434278,NCT02760264,own,Exposure-response analysis of the vamorolone trials' week 2 and week 24 data,https://pubmed.ncbi.nlm.nih.gov/32434278/
+32434278,NCT02760277,own,Exposure-response analysis of the vamorolone trials' week 2 and week 24 data,https://pubmed.ncbi.nlm.nih.gov/32434278/
 32453377,NCT02740972,own,Viltolarsen phase 2 results,https://pubmed.ncbi.nlm.nih.gov/32453377/
 32473283,NCT02972580,own,Carrier cardiac study registered under this ID,https://pubmed.ncbi.nlm.nih.gov/32473283/
 32522498,NCT02310763,own,Reports the phase 2 trial and its extension,https://pubmed.ncbi.nlm.nih.gov/32522498/
@@ -52,14 +56,15 @@ pmid,nct_id,label,why,source
 32592467,NCT02760264,own,Serum samples from participants of this vamorolone trial,https://pubmed.ncbi.nlm.nih.gov/32592467/
 32851872,NCT00592553,own,Sponsor's pooled analysis of both ataluren trials' data,https://pubmed.ncbi.nlm.nih.gov/32851872/
 32851872,NCT01826487,own,Sponsor's pooled analysis of both ataluren trials' data,https://pubmed.ncbi.nlm.nih.gov/32851872/
-32956407,NCT02760264,own,"Interim results of the vamorolone extension, with the 002 and 003 trials it follows",https://pubmed.ncbi.nlm.nih.gov/32956407/
-32956407,NCT02760277,own,"Interim results of the vamorolone extension, with the 002 and 003 trials it follows",https://pubmed.ncbi.nlm.nih.gov/32956407/
+32956407,NCT02760264,own,"Lists the 2-week 002 trial, which its participants came from, in its own registration",https://pubmed.ncbi.nlm.nih.gov/32956407/
+32956407,NCT02760277,own,Reports the 24-week 003 trial and the first year of its extension,https://pubmed.ncbi.nlm.nih.gov/32956407/
 32956407,NCT03038399,own,"Interim results of the vamorolone extension, with the 002 and 003 trials it follows",https://pubmed.ncbi.nlm.nih.gov/32956407/
 33215544,NCT02780492,unsure,Plasma miRNA study; the abstract doesn't say the samples came from this natural history study,https://pubmed.ncbi.nlm.nih.gov/33215544/
 33318928,NCT03979157,own,Imaging data from this MSOT study,https://pubmed.ncbi.nlm.nih.gov/33318928/
 33407580,NCT03127241,own,USEFUL trial results,https://pubmed.ncbi.nlm.nih.gov/33407580/
 33724264,NCT04139460,own,Protocol of this CRT-D trial,https://pubmed.ncbi.nlm.nih.gov/33724264/
 33748842,NCT03443115,own,Analysis of the French DMD Heart Registry,https://pubmed.ncbi.nlm.nih.gov/33748842/
+33887060,NCT01999075,cited,Systematic review of cough augmentation trials,https://pubmed.ncbi.nlm.nih.gov/33887060/
 34048282,NCT03340675,cited,Mouse study; names the human trial as still recruiting,https://pubmed.ncbi.nlm.nih.gov/34048282/
 34105177,NCT02500381,own,Casimersen dose-titration trial results,https://pubmed.ncbi.nlm.nih.gov/34105177/
 34120912,NCT03703882,own,PolarisDMD results,https://pubmed.ncbi.nlm.nih.gov/34120912/
@@ -81,6 +86,7 @@ pmid,nct_id,label,why,source
 35076703,NCT03038399,own,30-month vamorolone extension results,https://pubmed.ncbi.nlm.nih.gov/35076703/
 35142618,NCT03655223,own,Early Check enrolment study,https://pubmed.ncbi.nlm.nih.gov/35142618/
 35192788,NCT02810028,own,ACTMuS results,https://pubmed.ncbi.nlm.nih.gov/35192788/
+35204752,NCT02606136,cited,Mouse and cell study of CCN2 binding; the trial is in the registry field only,https://pubmed.ncbi.nlm.nih.gov/35204752/
 35236763,NCT01999075,own,Lung volume recruitment trial results,https://pubmed.ncbi.nlm.nih.gov/35236763/
 35279258,NCT03406780,own,HOPE-2 results,https://pubmed.ncbi.nlm.nih.gov/35279258/
 35293696,NCT02034305,own,Pilot scintigraphy study results,https://pubmed.ncbi.nlm.nih.gov/35293696/
@@ -144,6 +150,9 @@ pmid,nct_id,label,why,source
 39747998,NCT04626674,own,Investigates the myositis cases from ENDEAVOR,https://pubmed.ncbi.nlm.nih.gov/39747998/
 39793573,NCT04129294,own,Brogidirsen phase 1/2 results,https://pubmed.ncbi.nlm.nih.gov/39793573/
 39879732,NCT03354039,own,TAMDMD group B results,https://pubmed.ncbi.nlm.nih.gov/39879732/
+40098309,NCT02500381,unsure,"Percentile curves from healthy children, applied to DMD patients of unstated origin",https://pubmed.ncbi.nlm.nih.gov/40098309/
+40152935,NCT01519349,cited,Mouse kidney study; the trial is in the registry field only,https://pubmed.ncbi.nlm.nih.gov/40152935/
+40152935,NCT02354781,cited,Mouse kidney study; the trial is in the registry field only,https://pubmed.ncbi.nlm.nih.gov/40152935/
 40217158,NCT01865084,own,Cardiac substudy of the tadalafil trial,https://pubmed.ncbi.nlm.nih.gov/40217158/
 40354061,NCT05096221,own,Exploratory MRI analysis of EMBARK,https://pubmed.ncbi.nlm.nih.gov/40354061/
 40452637,NCT04585464,own,Sevasemten phase 1 results,https://pubmed.ncbi.nlm.nih.gov/40452637/

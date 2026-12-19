@@ -12,10 +12,10 @@ pmid,nct_id,label,why,source
 30130439,NCT03052751,cited,Antibody discovery paper; names the trial as where the drug is being tested,https://pubmed.ncbi.nlm.nih.gov/30130439/
 30692052,NCT00294658,own,MGTX two-year extension,https://pubmed.ncbi.nlm.nih.gov/30692052/
 30696682,NCT02102594,own,TAVAB protocol,https://pubmed.ncbi.nlm.nih.gov/30696682/
-30767274,NCT01997229,own,REGAIN extension analysis that follows patients from REGAIN,https://pubmed.ncbi.nlm.nih.gov/30767274/
+30767274,NCT01997229,own,Extension report with results from REGAIN and exacerbations since the year before it,https://pubmed.ncbi.nlm.nih.gov/30767274/
 30905021,NCT01997229,own,Fatigue analysis across REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/30905021/
 30905021,NCT02301624,own,Fatigue analysis across REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/30905021/
-31698177,NCT01997229,unsure,Extension subanalysis from its own baseline; REGAIN used only to group patients,https://pubmed.ncbi.nlm.nih.gov/31698177/
+31698177,NCT01997229,cited,Extension subanalysis from the extension's baseline; REGAIN only says where patients came from,https://pubmed.ncbi.nlm.nih.gov/31698177/
 31698177,NCT02301624,own,Subanalysis of the REGAIN extension,https://pubmed.ncbi.nlm.nih.gov/31698177/
 32065623,NCT03315130,own,Zilucoplan phase 2 results,https://pubmed.ncbi.nlm.nih.gov/32065623/
 32098874,NCT02110706,cited,Systematic review of published studies; BeatMG is not among its data,https://pubmed.ncbi.nlm.nih.gov/32098874/
@@ -44,6 +44,8 @@ pmid,nct_id,label,why,source
 34795626,NCT01997229,own,PK/PD of REGAIN patients,https://pubmed.ncbi.nlm.nih.gov/34795626/
 34800167,NCT03979521,own,Burden of disease study results,https://pubmed.ncbi.nlm.nih.gov/34800167/
 34857535,NCT02110706,own,BeatMG results,https://pubmed.ncbi.nlm.nih.gov/34857535/
+35350948,NCT02473952,cited,Review of immunoglobulin in myasthenia gravis,https://pubmed.ncbi.nlm.nih.gov/35350948/
+35350948,NCT02473965,cited,Review of immunoglobulin in myasthenia gravis,https://pubmed.ncbi.nlm.nih.gov/35350948/
 35412216,NCT04346888,own,Batoclimab phase II results,https://pubmed.ncbi.nlm.nih.gov/35412216/
 35483736,NCT04031469,own,"Gut flora study, registered under this ID",https://pubmed.ncbi.nlm.nih.gov/35483736/
 35816681,NCT04806620,own,"Registry platform protocol, registered under this ID",https://pubmed.ncbi.nlm.nih.gov/35816681/
@@ -66,6 +68,7 @@ pmid,nct_id,label,why,source
 37353278,NCT04146051,own,MG-001 results,https://pubmed.ncbi.nlm.nih.gov/37353278/
 37554174,NCT05219097,own,SCREAM results,https://pubmed.ncbi.nlm.nih.gov/37554174/
 37588667,NCT04590716,own,Smartphone observational study,https://pubmed.ncbi.nlm.nih.gov/37588667/
+37658205,NCT04561557,cited,Drug approval summary,https://pubmed.ncbi.nlm.nih.gov/37658205/
 38099334,NCT03052751,cited,Drug review,https://pubmed.ncbi.nlm.nih.gov/38099334/
 38099334,NCT03971422,cited,Drug review,https://pubmed.ncbi.nlm.nih.gov/38099334/
 38162439,NCT03979521,own,Burden of disease study analysis,https://pubmed.ncbi.nlm.nih.gov/38162439/
@@ -88,6 +91,8 @@ pmid,nct_id,label,why,source
 38810600,NCT03759366,own,Adolescent eculizumab study results,https://pubmed.ncbi.nlm.nih.gov/38810600/
 38978809,NCT03971422,own,Psychometric analysis of MycarinG data,https://pubmed.ncbi.nlm.nih.gov/38978809/
 39068745,NCT03669588,own,Psychometric analysis using ADAPT data,https://pubmed.ncbi.nlm.nih.gov/39068745/
+39068745,NCT04176211,own,Psychometric analysis combining MyRealWorld MG data with ADAPT,https://pubmed.ncbi.nlm.nih.gov/39068745/
+39227284,NCT03770403,unsure,Registry field only; the abstract doesn't say whether ADAPT+ participants are included,https://pubmed.ncbi.nlm.nih.gov/39227284/
 39227284,NCT04735432,own,Reports ADAPT-SC and the ADAPT-SC+ interim analysis,https://pubmed.ncbi.nlm.nih.gov/39227284/
 39227284,NCT04818671,own,Reports ADAPT-SC and the ADAPT-SC+ interim analysis,https://pubmed.ncbi.nlm.nih.gov/39227284/
 39297052,NCT03971422,own,MuSK subgroup analysis of MycarinG,https://pubmed.ncbi.nlm.nih.gov/39297052/
@@ -106,7 +111,7 @@ pmid,nct_id,label,why,source
 40033991,NCT04650854,own,Pooled analysis of MycarinG and both extensions,https://pubmed.ncbi.nlm.nih.gov/40033991/
 40034001,NCT03971422,own,Pooled safety data from MycarinG and MG0007,https://pubmed.ncbi.nlm.nih.gov/40034001/
 40034001,NCT04650854,own,Pooled safety data from MycarinG and MG0007,https://pubmed.ncbi.nlm.nih.gov/40034001/
-40105996,NCT03971422,cited,Extension report; names MycarinG as the parent study,https://pubmed.ncbi.nlm.nih.gov/40105996/
+40105996,NCT03971422,cited,Extension report from the extension's baseline; MycarinG is background and where patients came from,https://pubmed.ncbi.nlm.nih.gov/40105996/
 40105996,NCT04124965,own,MG0004 results,https://pubmed.ncbi.nlm.nih.gov/40105996/
 40105996,NCT04650854,cited,Names the study patients could switch to,https://pubmed.ncbi.nlm.nih.gov/40105996/
 40202593,NCT04524273,own,MINT results,https://pubmed.ncbi.nlm.nih.gov/40202593/
@@ -138,6 +143,7 @@ pmid,nct_id,label,why,source
 41194516,NCT02950155,own,Long-term RINOMAX follow-up,https://pubmed.ncbi.nlm.nih.gov/41194516/
 41200184,NCT06827587,own,Protocol of this telitacicept trial,https://pubmed.ncbi.nlm.nih.gov/41200184/
 41205003,NCT03971422,own,MGII analysis of MycarinG,https://pubmed.ncbi.nlm.nih.gov/41205003/
+41224659,NCT06414954,cited,Review of the neuromuscular junction in ageing and disease,https://pubmed.ncbi.nlm.nih.gov/41224659/
 41500177,NCT03792659,own,Analysis that includes the EXPLORE-MG registry,https://pubmed.ncbi.nlm.nih.gov/41500177/
 41506767,NCT06443333,own,NIDBase cohort profile,https://pubmed.ncbi.nlm.nih.gov/41506767/
 41514038,NCT04146051,own,Phase 2b results,https://pubmed.ncbi.nlm.nih.gov/41514038/
