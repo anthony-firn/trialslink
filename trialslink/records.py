@@ -8,6 +8,7 @@ from collections.abc import Iterable
 
 from .fetch import Response, sha256
 from .ids import find_ncts, normalize_doi, normalize_pmid
+from .mentions import find_mentions
 
 
 def valid_json(body: bytes) -> str | None:
@@ -103,7 +104,9 @@ def paper_rows(responses: Iterable[Response]) -> list[dict]:
                     art, ".//Article/ArticleTitle", ".//BookDocument/ArticleTitle", ".//BookTitle"
                 )
             )
-            abstract = " ".join(_text(a) for a in art.iter("AbstractText"))
+            parts = art.iter("AbstractText")
+            sections = [(a.get("Label") or a.get("NlmCategory") or "", _text(a)) for a in parts]
+            abstract = " ".join(text for _, text in sections)
             # Only the paper's own IDs: its reference list nests the IDs of papers it cites.
             ids = {a.get("IdType"): a.text for a in art.findall("*/ArticleIdList/ArticleId")}
             doi = ids.get("doi") or _text(art.find(".//ELocationID[@EIdType='doi']"))
@@ -111,6 +114,8 @@ def paper_rows(responses: Iterable[Response]) -> list[dict]:
             banks = art.findall(
                 ".//DataBank[DataBankName='ClinicalTrials.gov']/AccessionNumberList"
             )
+            registry = find_ncts(" ".join(_text(b) for b in banks))
+            pub_types = [_text(t) for t in art.iter("PublicationType")]
             rows.append(
                 {
                     "pmid": pmid,
@@ -118,9 +123,11 @@ def paper_rows(responses: Iterable[Response]) -> list[dict]:
                     "title": title,
                     "journal": art.findtext(".//Journal/Title"),
                     "pub_year": int(year) if year.isdigit() else None,
-                    "pub_types": [_text(t) for t in art.iter("PublicationType")],
-                    "databank_ncts": find_ncts(" ".join(_text(b) for b in banks)),
+                    "pub_types": pub_types,
+                    "databank_ncts": registry,
                     "text_ncts": find_ncts(f"{title} {abstract}"),
+                    # Where each NCT ID appears and whether it reads as the paper's own trial.
+                    "mentions": find_mentions(title, sections, registry, pub_types),
                     **provenance(
                         resp, f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/", ET.tostring(art)
                     ),
