@@ -2,6 +2,7 @@ import csv
 import json
 import shutil
 
+import duckdb
 import httpx
 from conftest import Replay, ingest_args, run
 
@@ -163,3 +164,26 @@ def test_efetch_gaps_are_asked_again_past_the_cache(tmp_path):
     assert run(data, "ingest", "--condition", "x", transport=httpx.MockTransport(handle)) == 0
     assert len(efetches) == 2
     assert json.loads((data / "manifest.json").read_text())["absent_pmids"] == []
+
+
+NAMED = """SELECT nct_id, pmid, confidence, role, role_rule, role_where, role_text FROM links
+    WHERE list_has_any(evidence, ['pubmed_abstract', 'pubmed_databank']) ORDER BY ALL"""
+
+
+def test_trials_a_paper_names_carry_the_decision_and_its_evidence(ingested, capsys):
+    rows = connect(ingested).execute(NAMED).fetchall()
+    assert rows
+    for nct, _, _, role, rule, where, text in rows:
+        assert role and rule and where and nct in text
+    # The fixture's abstracts are trimmed to their IDs, but section labels survive.
+    trimmed = ("NCT03058185", "31155932", "high", "own", "registration_section")
+    assert trimmed in [r[:5] for r in rows]
+    assert run(ingested, "check", "--offline") == 0
+    assert "PASS  role_evidence" in capsys.readouterr().out
+
+
+def test_a_decision_without_its_evidence_fails(ingested, capsys):
+    links = next((ingested / "tables" / "links").glob("*.parquet"))
+    duckdb.execute(f"COPY (SELECT * REPLACE (NULL AS role_text) FROM '{links}') TO '{links}'")
+    assert run(ingested, "check", "--offline") == 1
+    assert "FAIL  role_evidence" in capsys.readouterr().out

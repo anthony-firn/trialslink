@@ -13,10 +13,12 @@ import pyarrow.parquet as pq
 
 from .fetch import load
 from .ids import doi_key
+from .mentions import CITED, REGISTRATION, decide
 from .records import paper_rows, trial_rows
 
 REVIEW_TYPES = {"Review", "Systematic Review", "Meta-Analysis"}
-STRONG = {"ctgov_result", "ctgov_derived", "pubmed_databank"}
+# A registration statement in the abstract is as direct as PubMed's registry field.
+STRONG = {"ctgov_result", "ctgov_derived", "pubmed_databank", "pubmed_registration"}
 EXPLAIN = {
     "ctgov_result": "trial record lists it as a result publication",
     "ctgov_derived": "ClinicalTrials.gov added it from PubMed's registry field",
@@ -27,13 +29,32 @@ EXPLAIN = {
     "via_alias": "paper names an obsolete NCT ID that was merged into this trial",
     "doi_conflict": "the trial's citation DOI differs from PubMed's DOI for this PMID",
 }
+# What the deciding mention adds to the reason (mentions.py). Rules the notes above already
+# explain (registry field, review) add nothing.
+ROLE_NOTES = {
+    "registration_section": "the abstract's registration section gives this NCT ID",
+    "registration_statement": "the abstract gives it as the study's registration",
+    "this_study": "the abstract names it as this paper's study",
+    "other_trial": "the abstract names it as another trial",
+    "uses_data": "the abstract says the paper uses the trial's data or participants",
+    "title": "the title names it",
+    "methods_section": "the abstract names it in its methods or aims",
+    "no_cue": "nothing near the mention says whose trial it is",
+}
 
 
-def score(evidence: set[str], paper: dict, other_trials: list[str]) -> tuple[str, str]:
+def score(
+    evidence: set[str], paper: dict, other_trials: list[str], rule: str | None = None
+) -> tuple[str, str]:
     notes = [EXPLAIN[e] for e in sorted(evidence) if e in EXPLAIN]
+    notes += [ROLE_NOTES[rule]] if rule in ROLE_NOTES else []
     review = sorted(REVIEW_TYPES & set(paper["pub_types"]))
     if "doi_conflict" in evidence:
         tier = "low"
+    elif "pubmed_cites" in evidence:
+        # The paper's own words say it cites the trial. Only the sponsor listing it as a result
+        # keeps the link above low: then the two sources disagree.
+        tier = "medium" if "ctgov_result" in evidence else "low"
     elif evidence & STRONG:
         tier = "medium" if review else "high"
     else:
@@ -69,6 +90,7 @@ def resolve(trials: list[dict], papers: list[dict]) -> tuple[list[dict], list[di
             paper_doi = by_pmid[pmid]["doi"]
             if ref["doi"] and paper_doi and doi_key(ref["doi"]) != doi_key(paper_doi):
                 ev.add("doi_conflict")
+    decided: dict[tuple[str, str], dict] = {}
     for p in papers:  # side 2: what the PubMed record says
         for field, tag in (("databank_ncts", "pubmed_databank"), ("text_ncts", "pubmed_abstract")):
             for n in p[field]:
@@ -77,15 +99,31 @@ def resolve(trials: list[dict], papers: list[dict]) -> tuple[list[dict], list[di
                     ev.add(tag)
                     if n != canon[n]:
                         ev.add("via_alias")
+        # Does the paper name the trial as its own or as another one? (mentions.py)
+        named = defaultdict(list)
+        for m in p["mentions"]:
+            if m["nct_id"] in canon:
+                named[canon[m["nct_id"]]].append(m)
+        for nct, mentions in named.items():
+            m = decided[nct, p["pmid"]] = decide(mentions)
+            if m["rule"] in REGISTRATION:
+                evidence[nct, p["pmid"]].add("pubmed_registration")
+            elif m["role"] == CITED:
+                evidence[nct, p["pmid"]].add("pubmed_cites")
     links = []
     for (nct, pmid), ev in sorted(evidence.items()):
         t, p = trial_by_id[nct], by_pmid[pmid]
         others = sorted({canon.get(n, n) for n in p["databank_ncts"] + p["text_ncts"]} - {nct})
-        tier, reason = score(ev, p, others)
+        m = decided.get((nct, pmid), {})
+        tier, reason = score(ev, p, others, m.get("rule"))
         link = {"nct_id": nct, "pmid": pmid, "doi": p["doi"], "confidence": tier, "reason": reason}
         link["evidence"] = sorted(ev)
         # ctgov, pubmed or ctgov+pubmed: which source(s) know about this link.
         link["found_by"] = "+".join(sorted({e.split("_")[0] for e in ev} & {"ctgov", "pubmed"}))
+        # The paper's side of the decision, with its evidence: none if the paper doesn't name it.
+        link["role"], link["role_rule"] = m.get("role"), m.get("rule")
+        link["role_where"] = ": ".join(filter(None, [m["where"], m["section"]])) if m else None
+        link["role_text"] = m.get("text")
         link["fetched_at"] = max(t["fetched_at"], p["fetched_at"])
         link["trial_content_hash"] = t["content_hash"]
         link["paper_content_hash"] = p["content_hash"]

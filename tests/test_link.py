@@ -1,4 +1,6 @@
+from trialslink.ids import find_ncts
 from trialslink.link import resolve
+from trialslink.mentions import find_mentions
 
 
 def trial(nct, refs=(), aliases=()):
@@ -11,16 +13,21 @@ def trial(nct, refs=(), aliases=()):
     }
 
 
-def paper(pmid, doi=None, databank=(), text=(), types=("Journal Article",)):
+def paper(pmid, doi=None, databank=(), abstract="", types=("Journal Article",), label=""):
+    sections = [(label, abstract)] if abstract else []
     return {
         "pmid": pmid,
         "doi": doi,
         "databank_ncts": list(databank),
-        "text_ncts": list(text),
+        "text_ncts": find_ncts(abstract),
         "pub_types": list(types),
+        "mentions": find_mentions("", sections, list(databank), list(types)),
         "fetched_at": "2026-12-05T00:00:01+00:00",
         "content_hash": "p" + pmid,
     }
+
+
+IDS = ("NCT00000001", "11")
 
 
 def one(links, nct, pmid):
@@ -45,18 +52,79 @@ def test_background_citation_of_another_trial_is_low_and_says_why():
     assert one(links, "NCT00000002", "11")["confidence"] == "high"
 
 
-def test_review_is_downgraded():
+def test_meta_analysis_is_downgraded():
     links, _ = resolve(
-        [trial("NCT00000001")], [paper("11", databank=["NCT00000001"], types=["Systematic Review"])]
+        [trial("NCT00000001")], [paper("11", databank=["NCT00000001"], types=["Meta-Analysis"])]
     )
     link = one(links, "NCT00000001", "11")
-    assert link["confidence"] == "medium" and "systematic review" in link["reason"]
+    assert link["confidence"] == "medium" and "meta-analysis" in link["reason"]
 
 
-def test_abstract_mention_only_is_medium_and_found_by_pubmed():
-    links, _ = resolve([trial("NCT00000001")], [paper("11", text=["NCT00000001"])])
+def test_review_naming_trials_is_low():
+    p = paper("11", databank=["NCT00000001"], types=["Systematic Review"])
+    link = one(resolve([trial("NCT00000001")], [p])[0], "NCT00000001", "11")
+    assert link["confidence"] == "low" and "systematic review" in link["reason"]
+    assert link["role"] == "cited" and link["role_rule"] == "review_paper"
+
+
+def test_abstract_mention_without_cue_is_medium_and_found_by_pubmed():
+    links, _ = resolve([trial("NCT00000001")], [paper("11", abstract="NCT00000001")])
     link = one(links, "NCT00000001", "11")
     assert link["confidence"] == "medium" and link["found_by"] == "pubmed"
+    assert link["role"] == "unclear" and "nothing near the mention" in link["reason"]
+
+
+def test_registration_statement_alone_is_high_and_quotes_it():
+    text = "Funded by the sponsor; ClinicalTrials.gov number, NCT00000001."
+    link = one(resolve([trial("NCT00000001")], [paper("11", abstract=text)])[0], *IDS)
+    assert link["confidence"] == "high" and "pubmed_registration" in link["evidence"]
+    assert (link["role"], link["role_rule"]) == ("own", "registration_statement")
+    assert link["role_where"] == "abstract" and "number, NCT00000001" in link["role_text"]
+
+
+def test_two_trials_in_one_registration_section_are_both_high():
+    p = paper("11", abstract="NCT00000001 and NCT00000002.", label="TRIAL REGISTRATION")
+    links, _ = resolve([trial("NCT00000001"), trial("NCT00000002")], [p])
+    assert [x["confidence"] for x in links] == ["high", "high"]
+    assert links[0]["role_where"] == "abstract: TRIAL REGISTRATION"
+
+
+def test_abstract_citing_another_trial_is_low_and_says_why():
+    text = "This dose was chosen for a phase 2 trial (NCT00000001), which is currently recruiting."
+    link = one(resolve([trial("NCT00000001")], [paper("11", abstract=text)])[0], *IDS)
+    assert link["confidence"] == "low" and "pubmed_cites" in link["evidence"]
+    assert "names it as another trial" in link["reason"] and "NCT00000001" in link["role_text"]
+
+
+def test_registry_field_does_not_outweigh_the_text():
+    # PubMed's registry field lists trials an article names, not only its own.
+    t = trial("NCT00000001", [("11", "DERIVED", None)])
+    text = "A phase 2 trial in patients (NCT00000001) is currently recruiting."
+    link = one(resolve([t], [paper("11", databank=["NCT00000001"], abstract=text)])[0], *IDS)
+    assert link["confidence"] == "low" and link["role"] == "cited"
+
+
+def test_a_sponsor_result_keeps_a_cited_paper_at_medium():
+    t = trial("NCT00000001", [("11", "RESULT", None)])
+    text = "Our findings agree with the previous trial (NCT00000001)."
+    link = one(resolve([t], [paper("11", abstract=text)])[0], *IDS)
+    assert link["confidence"] == "medium" and link["role"] == "cited"
+
+
+def test_extension_paper_names_its_parent_trial():
+    text = (
+        "This open-label extension (NCT00000002) enrolled boys who completed the previous "
+        "24-week trial (NCT00000001)."
+    )
+    links, _ = resolve([trial("NCT00000001"), trial("NCT00000002")], [paper("11", abstract=text)])
+    parent, extension = one(links, *IDS), one(links, "NCT00000002", "11")
+    assert (extension["role"], extension["confidence"]) == ("own", "medium")
+    assert (parent["role"], parent["confidence"]) == ("cited", "low")
+
+
+def test_trial_the_paper_does_not_name_has_no_role():
+    link = one(resolve([trial("NCT00000001", [("11", "RESULT", None)])], [paper("11")])[0], *IDS)
+    assert link["role"] is link["role_rule"] is link["role_where"] is link["role_text"] is None
 
 
 def test_doi_conflict_flags_a_mistyped_pmid():

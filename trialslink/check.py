@@ -109,6 +109,13 @@ def run_checks(data_dir: Path, max_age_days: float, live: Fetcher | None = None)
     detail = f"{dup_papers} duplicate PMIDs in papers; {dup_links} duplicate (trial, paper) links"
     add("unique_keys", dup_papers == dup_links == 0, detail)
 
+    # Every link whose paper names the trial carries the decision and the evidence behind it.
+    unexplained = one("""SELECT count(*) FROM links
+        WHERE list_has_any(evidence, ['pubmed_abstract', 'pubmed_databank'])
+        AND (role IS NULL OR role_rule IS NULL OR role_where IS NULL OR role_text IS NULL)""")
+    detail = f"{unexplained} links where the paper names the trial lack a role, rule, place or text"
+    add("role_evidence", unexplained == 0, detail)
+
     if live is not None:
         try:
             live_checks(live, m["condition"], con, min(p.fetched_at for p in pages), add)
