@@ -339,6 +339,9 @@ except `fetched_at` and `raw_key`.
   sync, so it refuses to run without `--refresh` and says to run `ingest --since-last`; `link`
   and `check` say the same after a sync that stopped.
 - Nothing stops two runs on one data directory at once.
+- The change log is written after the tables. If `link` stops part-way, the next `link` logs
+  against the files as it finds them: rows of a partition it had removed but not rewritten show
+  as added, and changes already written aren't logged. `link --rebuild` rewrites every table.
 
 ## Honest limits
 
