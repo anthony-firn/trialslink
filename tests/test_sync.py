@@ -8,6 +8,7 @@ from urllib.parse import parse_qsl
 
 import duckdb
 import httpx
+import pytest
 from conftest import run
 
 from trialslink.ids import find_ncts
@@ -248,3 +249,28 @@ def test_a_full_ingest_after_a_sync_must_fetch_again(tmp_path):
     assert sync(data, source) == 0
     assert full(data, source) == 2  # the cached full pages are older than the sync
     assert full(data, source, "--refresh") == 0
+
+
+@pytest.mark.parametrize("synced_before", [False, True])
+def test_after_a_sync_stops_plain_ingest_refuses_and_points_to_the_sync(
+    tmp_path, capsys, synced_before
+):
+    # A plain ingest would replay full pages older than the tables and pass every offline check.
+    source, data = Source(), tmp_path / "data"
+    assert full(data, source) == 0
+    if synced_before:
+        results_posted(source)
+        assert sync(data, source) == 0
+    new_trial_and_new_start_year(source)
+    source.undated = True
+    assert sync(data, source) == 2
+    source.undated = False
+    capsys.readouterr()
+    assert full(data, source) == 2
+    assert "run `ingest --since-last`" in capsys.readouterr().err
+    with pytest.raises(SystemExit, match="ingest --since-last"):
+        run(data, "link")
+    assert run(data, "check", "--offline") == 1
+    assert "run `ingest --since-last`" in capsys.readouterr().out
+    assert sync(data, source) == 0
+    assert rows(data) == rows(rebuilt(tmp_path / "full", source))

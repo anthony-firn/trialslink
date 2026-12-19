@@ -106,13 +106,26 @@ def papers(
     return manifest
 
 
+def resume(m: dict) -> str:
+    """What to run after `m`, the manifest of a run that didn't finish (or of a sync)."""
+    if m.get("unfinished") == "since-last" or (m.get("since") and m.get("finished_at")):
+        return "run `ingest --since-last` (or `ingest --refresh` to fetch everything)"
+    if m.get("synced"):
+        return "run `ingest --refresh` again"
+    return "run `ingest` again (it resumes)"
+
+
 def ingest(f: Fetcher, data_dir: Path, condition: str, page_size: int = 100) -> dict:
     path, started = data_dir / "manifest.json", now_iso()
     old = json.loads(path.read_text()) if path.exists() else {}
-    if old.get("since") and old.get("finished_at") and not f.refresh:
-        raise SyncError("the cached pages predate the last --since-last run; use --refresh")
+    # After a sync the cache holds full pages older than the tables: only --refresh is current.
+    synced = bool(old.get("since") or old.get("unfinished") or old.get("synced"))
+    if synced and not f.refresh:
+        raise SyncError(
+            f"a plain `ingest` would replay pages older than the last sync; {resume(old)}"
+        )
     # Replace any older manifest first, so a run that dies part-way can't pass `check` on old data.
-    path.write_text(json.dumps({"condition": condition, "finished_at": None}))
+    path.write_text(json.dumps({"condition": condition, "finished_at": None, "synced": synced}))
     log(f"ClinicalTrials.gov: trials for {condition!r}")
     pages = ctgov_pages(f, condition, page_size)
     trials = trial_rows(pages)

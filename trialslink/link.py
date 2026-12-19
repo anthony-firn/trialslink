@@ -13,6 +13,7 @@ import pyarrow.parquet as pq
 
 from .fetch import load, now_iso
 from .ids import doi_key
+from .ingest import resume
 from .mentions import CITED, REGISTRATION, decide
 from .records import SchemaDrift, paper_rows, trial_rows
 
@@ -266,7 +267,7 @@ def connect(data_dir: Path) -> duckdb.DuckDBPyConnection:
 def build(data_dir: Path, rebuild: bool = False) -> dict:
     manifest = json.loads((data_dir / "manifest.json").read_text())
     if not manifest.get("finished_at"):
-        raise SystemExit("the last ingest did not finish; run `ingest` again (it resumes)")
+        raise SystemExit(f"the last ingest did not finish; {resume(manifest)}")
     raw = data_dir / "raw"
     trials = trial_rows(load(raw, "ctgov", k) for k in manifest["ctgov_pages"])
     if "trial_pages" in manifest:  # after --since-last, older pages also hold replaced versions

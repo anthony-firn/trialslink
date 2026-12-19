@@ -15,7 +15,7 @@ from pathlib import Path
 import duckdb
 
 from .fetch import Fetcher, FetchError, load, sha256
-from .ingest import CTGOV
+from .ingest import CTGOV, resume
 from .link import connect
 from .records import ctgov_total, esearch_result, trial_rows, valid_json
 
@@ -36,7 +36,7 @@ def run_checks(data_dir: Path, max_age_days: float, live: Fetcher | None = None)
     path = data_dir / "manifest.json"
     m = json.loads(path.read_text()) if path.exists() else {}
     if not m.get("finished_at"):
-        add("ingest_finished", False, "no finished ingest; run `ingest` (it resumes)")
+        add("ingest_finished", False, f"no finished ingest; {resume(m)}")
         return out
     add("ingest_finished", True, f"{m['condition']!r} finished {m['finished_at']}")
 
