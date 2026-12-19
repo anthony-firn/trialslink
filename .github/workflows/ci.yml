@@ -22,7 +22,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install -e ".[dev]"
+      - name: Install the locked dependencies (hash-checked, wheels only)
+        run: |
+          pip install --require-hashes --only-binary :all: -r requirements.lock
+      - name: Install trialslink with the locked hatchling, offline
+        run: pip install --no-index --no-deps --no-build-isolation --check-build-dependencies .
       - run: ruff check .
       - run: ruff format --check .
       - run: pytest -q

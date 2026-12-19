@@ -29,6 +29,16 @@ export TRIALSLINK_EMAIL=you@example.org # NCBI asks for a contact address; yours
 python -m trialslink ingest && python -m trialslink link && python -m trialslink check
 ```
 
+`requirements.lock` pins every package, indirect ones and the build backend included, with
+hashes. CI installs exactly that set, from wheels only, then the project without the network:
+
+```
+pip install --require-hashes --only-binary :all: -r requirements.lock
+pip install --no-index --no-deps --no-build-isolation .
+```
+
+The command that regenerates the lock is at the top of the file.
+
 More in [Run it](#run-it), including NCBI's request-timing guidance and a DuckDB query.
 
 ## What it is
