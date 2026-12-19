@@ -28,6 +28,11 @@ Issues = "https://github.com/anthony-firn/trialslink/issues"
 [project.optional-dependencies]
 dev = ["pytest==9.2.0", "ruff==0.17.6"]
 
+[dependency-groups]
+# The build backend, listed so requirements.lock can pin it with hashes.
+# Keep it equal to [build-system] requires below.
+build = ["hatchling==1.33.0"]
+
 [project.scripts]
 trialslink = "trialslink.__main__:main"
 
