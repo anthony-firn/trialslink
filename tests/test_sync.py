@@ -293,3 +293,18 @@ def test_a_change_posted_the_day_before_the_last_run_is_caught(tmp_path):
     source.trials[nct(5)] |= {"updated": yesterday, "status": "SUSPENDED"}
     assert sync(data, source) == 0
     assert rows(data) == rows(rebuilt(tmp_path / "full", source))
+
+
+def test_a_reference_added_without_a_new_update_day_is_missed_until_refresh(tmp_path):
+    # ClinicalTrials.gov can add a derived reference without moving the update day. The sync
+    # can't see it: this test records the miss, and that `ingest --refresh` repairs it.
+    source, data = Source(), tmp_path / "data"
+    assert full(data, source) == 0
+    source.papers["108"] = source.paper(2024, ("", "Results."))
+    source.trials[nct(7)]["refs"] = [("108", "DERIVED")]
+    assert sync(data, source) == 0
+    linked = "SELECT count(*) FROM links WHERE pmid = '108'"
+    assert connect(data).execute(linked).fetchone()[0] == 0
+    assert rows(data) != rows(rebuilt(tmp_path / "full", source))
+    assert full(data, source, "--refresh") == 0
+    assert connect(data).execute(linked).fetchone()[0] == 1

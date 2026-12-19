@@ -297,7 +297,9 @@ What the tests show (`tests/test_sync.py`, against a fake ClinicalTrials.gov and
 trials):
 
 - After each of four syncs, every row of every table except `fetched_at` and `raw_key` equals a
-  full ingest of the source as it is then, and `check --offline` passes. The changes: a trial
+  full ingest of the source as it is then, and `check --offline` passes. The fake moves a
+  trial's update day whenever its record changes; the real source doesn't always (below), so
+  the equality holds only where every change moves the day. The changes: a trial
   lists a new paper while PubMed revises its first one; a new trial appears and another's start
   year moves; a trial leaves the condition (its paper, and a paper found by the same search for
   an unchanged trial, are handled); a trial is withdrawn.
@@ -306,6 +308,9 @@ trials):
 - A sync with nothing new makes 2 requests and writes no file and no change-log line.
 - It stops on a missing update day (and finishes when run again), on a trial that changed
   without a recent update day, and `link` stops on a table file with an extra column.
+- A second change on the day of the last run, and a change posted with the day before it, are
+  both caught.
+- A reference added without a new update day is missed, and `ingest --refresh` repairs it.
 
 On the Duchenne data (2026-12-19): the full ingest made 37 requests. A sync 39 minutes later
 made 2 (no trial had changed), and every check passed, live ones included. On a copy made to
@@ -321,12 +326,18 @@ except `fetched_at` and `raw_key`.
   trials by the listing.
 - A paper that stops naming a changed trial stays until a full ingest: its earlier search result
   is kept.
-- Update days are days. The sync re-reads one day before the last run to cover time zones, and
-  a trial changed twice in a day reads as one change.
+- A change to a trial record that doesn't move its update day. ClinicalTrials.gov adds derived
+  references (papers PubMed ties to the trial) this way: 87 of the Duchenne trials' derived
+  references are to papers published in a later year than the trial's last update day. The
+  sync keeps the stored record, so that trial's references and the links they give differ from
+  a full ingest until `ingest --refresh`.
+- Update days are days. The sync re-reads from the day before the last run started, to cover
+  time zones and changes made later that day.
 - A trial that starts matching the condition without being updated (the source's search
   changed) stops the sync with the gap message; `ingest --refresh` is the way out.
-- A plain `ingest` after a sync would replay cached pages older than the sync, so it refuses to
-  run without `--refresh`.
+- A plain `ingest` after a sync, finished or not, would replay cached pages older than the
+  sync, so it refuses to run without `--refresh` and says to run `ingest --since-last`; `link`
+  and `check` say the same after a sync that stopped.
 - Nothing stops two runs on one data directory at once.
 
 ## Honest limits
