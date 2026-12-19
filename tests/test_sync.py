@@ -2,7 +2,7 @@
 
 import json
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qsl
 
@@ -272,5 +272,24 @@ def test_after_a_sync_stops_plain_ingest_refuses_and_points_to_the_sync(
         run(data, "link")
     assert run(data, "check", "--offline") == 1
     assert "run `ingest --since-last`" in capsys.readouterr().out
+    assert sync(data, source) == 0
+    assert rows(data) == rows(rebuilt(tmp_path / "full", source))
+
+
+def test_two_changes_on_one_update_day_are_both_caught(tmp_path):
+    source, data = Source(), tmp_path / "data"
+    assert full(data, source) == 0
+    trial_withdrawn(source)
+    assert sync(data, source) == 0
+    source.trials[nct(2)] |= {"status": "COMPLETED"}  # changed again, same update day
+    assert sync(data, source) == 0
+    assert rows(data) == rows(rebuilt(tmp_path / "full", source))
+
+
+def test_a_change_posted_the_day_before_the_last_run_is_caught(tmp_path):
+    source, data = Source(), tmp_path / "data"
+    assert full(data, source) == 0
+    yesterday = (datetime.now(UTC).date() - timedelta(days=1)).isoformat()
+    source.trials[nct(5)] |= {"updated": yesterday, "status": "SUSPENDED"}
     assert sync(data, source) == 0
     assert rows(data) == rows(rebuilt(tmp_path / "full", source))
