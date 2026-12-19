@@ -114,7 +114,8 @@ def paper_rows(responses: Iterable[Response]) -> list[dict]:
             banks = art.findall(
                 ".//DataBank[DataBankName='ClinicalTrials.gov']/AccessionNumberList"
             )
-            registry = find_ncts(" ".join(_text(b) for b in banks))
+            # One AccessionNumber per ID; PubMed may send them with nothing in between.
+            registry = find_ncts(" ".join(_text(a) for b in banks for a in b))
             pub_types = [_text(t) for t in art.iter("PublicationType")]
             rows.append(
                 {

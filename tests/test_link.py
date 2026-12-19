@@ -1,6 +1,8 @@
+from trialslink.fetch import Response
 from trialslink.ids import find_ncts
 from trialslink.link import resolve
 from trialslink.mentions import find_mentions
+from trialslink.records import paper_rows
 
 
 def trial(nct, refs=(), aliases=()):
@@ -173,3 +175,21 @@ def test_a_doi_key_two_papers_share_resolves_nothing():
     t = trial("NCT00000001", [(None, "RESULT", SICI_CITED)])
     links, unresolved = resolve([t], [paper("11", SICI), paper("12", twin)])
     assert links == [] and unresolved[0]["doi"] == SICI_CITED
+
+
+def test_registry_field_with_two_ids_names_both():
+    # As PubMed sent PMID 30130439: no whitespace between the accession numbers.
+    bank = "".join(
+        f"<AccessionNumber>{n}</AccessionNumber>" for n in ("NCT02718716", "NCT03052751")
+    )
+    xml = (
+        "<PubmedArticleSet><PubmedArticle><MedlineCitation><PMID>11</PMID><Article>"
+        "<ArticleTitle>T</ArticleTitle><DataBankList><DataBank><DataBankName>ClinicalTrials.gov"
+        f"</DataBankName><AccessionNumberList>{bank}</AccessionNumberList></DataBank>"
+        "</DataBankList></Article></MedlineCitation></PubmedArticle></PubmedArticleSet>"
+    )
+    (p,) = paper_rows(
+        [Response("k", "https://pubmed.ncbi.nlm.nih.gov/11/", "t", "h", xml.encode())]
+    )
+    assert p["databank_ncts"] == ["NCT02718716", "NCT03052751"]
+    assert [m["rule"] for m in p["mentions"]] == ["registry_field", "registry_field"]
