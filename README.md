@@ -275,6 +275,7 @@ are day-level (see the limit above).
   comes from 20 labelled links (labels drafted with AI assistance). That is a sanity check, not
   a measurement with tight error bars. Whether a paper names a trial as its own or as a citation
   is measured on 396 labelled pairs (above), and the rules still miss most held-out citations.
+  Those pairs had one labeller, the same party that wrote the rules, and no second review.
 - **Day-level freshness.** ClinicalTrials.gov exposes update dates, not times, so a trial updated
   twice on the snapshot day can't be told apart.
 - **Prior art exists.** Trial-reporting trackers (for example EBM DataLab's) do this at scale.
