@@ -100,10 +100,11 @@ and [`report/mentions-myasthenia.csv`](report/mentions-myasthenia.csv).
   written with an AI model in the same session as the rules and have not been reviewed by a
   second person. Read them as a careful check, not an independent one.
 - Labels were made from a sheet that showed, per pair, the paper's title, the trial's title,
-  PubMed's publication types and each mention's quoted text (about 200 characters around the
-  ID). A pair named only in the registry field showed no abstract text. The full abstract was
-  read for about a dozen held-out pairs the sheet left unclear; the Duchenne abstracts had been
-  read in full while writing the rules.
+  PubMed's publication types and each mention's quoted text (up to 150 characters before the ID
+  and 50 after, within its sentence), not the full abstract. A pair named only in the registry
+  field showed no abstract text. Where the sheet left a pair unclear, the abstract was read: 13
+  myasthenia gravis papers (10 of them to 1,300 characters) and 5 Duchenne papers. The Duchenne
+  set had also been read while writing the rules.
 - The pair list and the quoted text came from the same code as the rules; the sheet didn't show
   the rules' decisions.
 - The rules were written while reading the Duchenne set, so its numbers are optimistic.
