@@ -3,6 +3,36 @@
 Links ClinicalTrials.gov trials to the PubMed papers that report them, for one condition
 (default: Duchenne muscular dystrophy), and says how sure it is about each link and why.
 
+- **Last run (2026-12-05, Duchenne muscular dystrophy):** 36 requests, 23 seconds, no retries
+  needed: 507 trials (ClinicalTrials.gov reported 507), 732 PubMed records (all requested PMIDs
+  returned), 884 trial-paper links. Every check passed.
+  [Details](#last-run-2026-12-05-duchenne-muscular-dystrophy).
+- **High-confidence links: 7 of 7 sampled were right.** Seven is a small sample: it is still
+  consistent with a true rate as low as about 65% (95% Wilson interval). Labels drafted with AI
+  assistance.
+- **Own trial or citation, on a held-out condition (myasthenia gravis):** own precision 140 of
+  156 (90%, 84-94%), own recall 140 of 149 (94%, 89-97%); cited precision 11 of 11 (100%,
+  74-100%), cited recall 11 of 29 (38%, 23-56%). Ranges are 95% Wilson intervals; the rules still
+  miss most held-out citations. One labeller made every label, and it is the same party that
+  wrote the rules: the labels were written with an AI model in the same session as the rules and
+  have not been reviewed by a second person. [Details](#own-trial-or-citation-2026-12-19).
+
+## Quick start
+
+Python 3.12+. The tests run on recorded fixtures, with no network.
+
+```
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+export TRIALSLINK_EMAIL=you@example.org # NCBI asks for a contact address; yours, not this one
+python -m trialslink ingest && python -m trialslink link && python -m trialslink check
+```
+
+More in [Run it](#run-it), including NCBI's request-timing guidance and a DuckDB query.
+
+## What it is
+
 It is a small, readable example of an external-data pipeline: polite ingest from two public
 APIs, provenance on every row, entity resolution across NCT IDs, PMIDs and DOIs, checks that
 fail loudly when data is missing or stale, and Parquet tables you query with DuckDB.
