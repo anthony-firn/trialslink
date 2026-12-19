@@ -312,11 +312,12 @@ trials):
   both caught.
 - A reference added without a new update day is missed, and `ingest --refresh` repairs it.
 
-On the Duchenne data (2026-12-19): the full ingest made 37 requests. A sync 39 minutes later
-made 2 (no trial had changed), and every check passed, live ones included. On a copy made to
-look as if the 14 trials updated since December 5 were new, a sync made 4 requests (the
-listing, the updates, 1 search, 1 fetch) and its tables matched the full ingest's in every row
-except `fetched_at` and `raw_key`.
+On the Duchenne data (2026-12-19): the full ingest stored 36 responses (6 trial pages, 26
+searches, 4 fetches; the manifest lists them). A sync 39 minutes later made 2 requests (no
+trial had changed), and every check passed, live ones included. On a copy made to look as if
+the 14 trials updated since December 5 were new, a sync made 4 requests (the listing, the
+updates, 1 search, 1 fetch) and its tables matched the full ingest's in every row except
+`fetched_at` and `raw_key`. Each run's request count is `requests` in its manifest.
 
 **What it does not handle:**
 
