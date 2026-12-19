@@ -1,0 +1,174 @@
+pmid,nct_id,label,why,source
+21784757,NCT00309088,own,Phase 3 tacrolimus trial results,https://pubmed.ncbi.nlm.nih.gov/21784757/
+22215056,NCT01105923,own,Results of this problem-list trial,https://pubmed.ncbi.nlm.nih.gov/22215056/
+25032816,NCT00683969,own,Metabolomics on serum collected during this trial,https://pubmed.ncbi.nlm.nih.gov/25032816/
+26539981,NCT00774462,own,Phase II rituximab results,https://pubmed.ncbi.nlm.nih.gov/26539981/
+27509100,NCT00294658,own,MGTX results,https://pubmed.ncbi.nlm.nih.gov/27509100/
+28801338,NCT02110706,cited,Retrospective MuSK review at ten centres; BeatMG is named only in the registry field,https://pubmed.ncbi.nlm.nih.gov/28801338/
+28861121,NCT01325571,own,Tacrolimus RCT results,https://pubmed.ncbi.nlm.nih.gov/28861121/
+29066163,NCT01997229,own,REGAIN results,https://pubmed.ncbi.nlm.nih.gov/29066163/
+29347991,NCT02066519,own,MGEX protocol,https://pubmed.ncbi.nlm.nih.gov/29347991/
+29661905,NCT01480596,own,Belimumab phase II results,https://pubmed.ncbi.nlm.nih.gov/29661905/
+30130439,NCT03052751,cited,Antibody discovery paper; names the trial as where the drug is being tested,https://pubmed.ncbi.nlm.nih.gov/30130439/
+30692052,NCT00294658,own,MGTX two-year extension,https://pubmed.ncbi.nlm.nih.gov/30692052/
+30696682,NCT02102594,own,TAVAB protocol,https://pubmed.ncbi.nlm.nih.gov/30696682/
+30767274,NCT01997229,own,REGAIN extension analysis that follows patients from REGAIN,https://pubmed.ncbi.nlm.nih.gov/30767274/
+30905021,NCT01997229,own,Fatigue analysis across REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/30905021/
+30905021,NCT02301624,own,Fatigue analysis across REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/30905021/
+31698177,NCT01997229,unsure,Extension subanalysis from its own baseline; REGAIN used only to group patients,https://pubmed.ncbi.nlm.nih.gov/31698177/
+31698177,NCT02301624,own,Subanalysis of the REGAIN extension,https://pubmed.ncbi.nlm.nih.gov/31698177/
+32065623,NCT03315130,own,Zilucoplan phase 2 results,https://pubmed.ncbi.nlm.nih.gov/32065623/
+32098874,NCT02110706,cited,Systematic review of published studies; BeatMG is not among its data,https://pubmed.ncbi.nlm.nih.gov/32098874/
+32189108,NCT01997229,own,Analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/32189108/
+32189108,NCT02301624,own,Analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/32189108/
+32388060,NCT03792659,own,EXPLORE-MG registry design,https://pubmed.ncbi.nlm.nih.gov/32388060/
+32426038,NCT01997229,own,Subgroup analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/32426038/
+32426038,NCT02301624,own,Subgroup analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/32426038/
+32611638,NCT00294658,own,MGTX analysis,https://pubmed.ncbi.nlm.nih.gov/32611638/
+32700461,NCT01997229,own,Analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/32700461/
+32700461,NCT02301624,own,Analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/32700461/
+33219142,NCT03052751,own,Rozanolixizumab phase 2 results,https://pubmed.ncbi.nlm.nih.gov/33219142/
+33219142,NCT03971422,cited,Names the phase 3 trial as ongoing,https://pubmed.ncbi.nlm.nih.gov/33219142/
+33229455,NCT01997229,own,Post-intervention status in REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/33229455/
+33229455,NCT02301624,own,Post-intervention status in REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/33229455/
+33329303,NCT01997229,own,Immunosuppressant use across REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/33329303/
+33329303,NCT02301624,own,Immunosuppressant use across REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/33329303/
+33555314,NCT00987116,own,Tapering trial results,https://pubmed.ncbi.nlm.nih.gov/33555314/
+33796147,NCT02301624,cited,Post-marketing surveillance; patients from the extension were excluded,https://pubmed.ncbi.nlm.nih.gov/33796147/
+34146511,NCT03669588,own,ADAPT results,https://pubmed.ncbi.nlm.nih.gov/34146511/
+34146511,NCT03770403,cited,Names the open-label extension as ongoing,https://pubmed.ncbi.nlm.nih.gov/34146511/
+34285010,NCT04176211,own,MyRealWorld MG protocol,https://pubmed.ncbi.nlm.nih.gov/34285010/
+34304969,NCT02066519,own,Home exercise RCT results,https://pubmed.ncbi.nlm.nih.gov/34304969/
+34590717,NCT01997229,own,Post hoc analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/34590717/
+34590717,NCT02301624,own,Post hoc analysis of REGAIN and its extension,https://pubmed.ncbi.nlm.nih.gov/34590717/
+34795626,NCT01997229,own,PK/PD of REGAIN patients,https://pubmed.ncbi.nlm.nih.gov/34795626/
+34800167,NCT03979521,own,Burden of disease study results,https://pubmed.ncbi.nlm.nih.gov/34800167/
+34857535,NCT02110706,own,BeatMG results,https://pubmed.ncbi.nlm.nih.gov/34857535/
+35412216,NCT04346888,own,Batoclimab phase II results,https://pubmed.ncbi.nlm.nih.gov/35412216/
+35483736,NCT04031469,own,"Gut flora study, registered under this ID",https://pubmed.ncbi.nlm.nih.gov/35483736/
+35816681,NCT04806620,own,"Registry platform protocol, registered under this ID",https://pubmed.ncbi.nlm.nih.gov/35816681/
+36121672,NCT02950155,own,RINOMAX results,https://pubmed.ncbi.nlm.nih.gov/36121672/
+36270895,NCT02473965,own,IGIV-C trial results,https://pubmed.ncbi.nlm.nih.gov/36270895/
+36598575,NCT03669588,own,Quality-of-life results from ADAPT,https://pubmed.ncbi.nlm.nih.gov/36598575/
+36609978,NCT05380128,own,"Genetic association study, registered under this ID",https://pubmed.ncbi.nlm.nih.gov/36609978/
+36852670,NCT03920293,cited,Drug review summarising CHAMPION MG,https://pubmed.ncbi.nlm.nih.gov/36852670/
+36890354,NCT03920293,own,PK/PD from CHAMPION MG,https://pubmed.ncbi.nlm.nih.gov/36890354/
+37059507,NCT03971422,own,MycarinG results,https://pubmed.ncbi.nlm.nih.gov/37059507/
+37059507,NCT04124965,cited,Names a completed extension study,https://pubmed.ncbi.nlm.nih.gov/37059507/
+37059507,NCT04650854,cited,Names an extension study still underway,https://pubmed.ncbi.nlm.nih.gov/37059507/
+37059508,NCT04115293,own,RAISE results,https://pubmed.ncbi.nlm.nih.gov/37059508/
+37059508,NCT04225871,cited,Names the extension as ongoing,https://pubmed.ncbi.nlm.nih.gov/37059508/
+37103755,NCT03920293,own,CHAMPION MG extension results,https://pubmed.ncbi.nlm.nih.gov/37103755/
+37166675,NCT03052751,own,PRO analysis of this phase 2 trial's data,https://pubmed.ncbi.nlm.nih.gov/37166675/
+37169499,NCT04176211,own,MyRealWorld MG results,https://pubmed.ncbi.nlm.nih.gov/37169499/
+37259693,NCT05045248,own,Apraclonidine pilot trial results,https://pubmed.ncbi.nlm.nih.gov/37259693/
+37353270,NCT04146051,cited,Comment on the trial's report,https://pubmed.ncbi.nlm.nih.gov/37353270/
+37353278,NCT04146051,own,MG-001 results,https://pubmed.ncbi.nlm.nih.gov/37353278/
+37554174,NCT05219097,own,SCREAM results,https://pubmed.ncbi.nlm.nih.gov/37554174/
+37588667,NCT04590716,own,Smartphone observational study,https://pubmed.ncbi.nlm.nih.gov/37588667/
+38099334,NCT03052751,cited,Drug review,https://pubmed.ncbi.nlm.nih.gov/38099334/
+38099334,NCT03971422,cited,Drug review,https://pubmed.ncbi.nlm.nih.gov/38099334/
+38162439,NCT03979521,own,Burden of disease study analysis,https://pubmed.ncbi.nlm.nih.gov/38162439/
+38165333,NCT03772587,own,Vivacity-MG results,https://pubmed.ncbi.nlm.nih.gov/38165333/
+38170953,NCT00716066,own,Case report of a patient treated in this trial,https://pubmed.ncbi.nlm.nih.gov/38170953/
+38267496,NCT00727194,cited,Survey of registry records; names three trials as examples,https://pubmed.ncbi.nlm.nih.gov/38267496/
+38267496,NCT03315130,cited,Survey of registry records; names three trials as examples,https://pubmed.ncbi.nlm.nih.gov/38267496/
+38267496,NCT03669588,cited,Survey of registry records; names three trials as examples,https://pubmed.ncbi.nlm.nih.gov/38267496/
+38268752,NCT05403541,own,Design of this batoclimab phase 3 trial,https://pubmed.ncbi.nlm.nih.gov/38268752/
+38318236,NCT03770403,own,ADAPT+ interim results,https://pubmed.ncbi.nlm.nih.gov/38318236/
+38319212,NCT03920293,own,CHAMPION MG results,https://pubmed.ncbi.nlm.nih.gov/38319212/
+38365379,NCT03490539,own,PROMISE-MG results,https://pubmed.ncbi.nlm.nih.gov/38365379/
+38380691,NCT03920293,own,Post hoc subgroup analysis of CHAMPION MG,https://pubmed.ncbi.nlm.nih.gov/38380691/
+38400914,NCT04115293,own,Fatigue analysis of RAISE,https://pubmed.ncbi.nlm.nih.gov/38400914/
+38400914,NCT04225871,own,Follows RAISE patients into RAISE-XT to week 60,https://pubmed.ncbi.nlm.nih.gov/38400914/
+38436998,NCT05039190,own,Batoclimab RCT results,https://pubmed.ncbi.nlm.nih.gov/38436998/
+38638673,NCT04225871,own,RAISE-XT interim results,https://pubmed.ncbi.nlm.nih.gov/38638673/
+38669629,NCT03049956,own,OVEMP diagnostic study results,https://pubmed.ncbi.nlm.nih.gov/38669629/
+38725287,NCT05455840,own,Pilot surgical trial results,https://pubmed.ncbi.nlm.nih.gov/38725287/
+38810600,NCT03759366,own,Adolescent eculizumab study results,https://pubmed.ncbi.nlm.nih.gov/38810600/
+38978809,NCT03971422,own,Psychometric analysis of MycarinG data,https://pubmed.ncbi.nlm.nih.gov/38978809/
+39068745,NCT03669588,own,Psychometric analysis using ADAPT data,https://pubmed.ncbi.nlm.nih.gov/39068745/
+39227284,NCT04735432,own,Reports ADAPT-SC and the ADAPT-SC+ interim analysis,https://pubmed.ncbi.nlm.nih.gov/39227284/
+39227284,NCT04818671,own,Reports ADAPT-SC and the ADAPT-SC+ interim analysis,https://pubmed.ncbi.nlm.nih.gov/39227284/
+39297052,NCT03971422,own,MuSK subgroup analysis of MycarinG,https://pubmed.ncbi.nlm.nih.gov/39297052/
+39314260,NCT03315130,own,Pooled patient-level analysis of the three zilucoplan studies,https://pubmed.ncbi.nlm.nih.gov/39314260/
+39314260,NCT04115293,own,Pooled patient-level analysis of the three zilucoplan studies,https://pubmed.ncbi.nlm.nih.gov/39314260/
+39314260,NCT04225871,own,Pooled patient-level analysis of the three zilucoplan studies,https://pubmed.ncbi.nlm.nih.gov/39314260/
+39373062,NCT03920293,own,Time-to-response analysis of CHAMPION MG,https://pubmed.ncbi.nlm.nih.gov/39373062/
+39720510,NCT06106672,own,Design of this CNP-106 trial,https://pubmed.ncbi.nlm.nih.gov/39720510/
+39735403,NCT04535843,own,Cohort study registered under this ID,https://pubmed.ncbi.nlm.nih.gov/39735403/
+39862879,NCT04951622,own,Vivacity-MG3 results,https://pubmed.ncbi.nlm.nih.gov/39862879/
+39862880,NCT04963270,own,LUMINESCE results,https://pubmed.ncbi.nlm.nih.gov/39862880/
+39932468,NCT04678115,own,Magnetic levator prosthesis trial results,https://pubmed.ncbi.nlm.nih.gov/39932468/
+39974170,NCT04535843,own,Cohort study registered under this ID,https://pubmed.ncbi.nlm.nih.gov/39974170/
+39994434,NCT03979521,own,Burden of disease study subanalysis,https://pubmed.ncbi.nlm.nih.gov/39994434/
+40033991,NCT04124965,own,Pooled analysis of MycarinG and both extensions,https://pubmed.ncbi.nlm.nih.gov/40033991/
+40033991,NCT04650854,own,Pooled analysis of MycarinG and both extensions,https://pubmed.ncbi.nlm.nih.gov/40033991/
+40034001,NCT03971422,own,Pooled safety data from MycarinG and MG0007,https://pubmed.ncbi.nlm.nih.gov/40034001/
+40034001,NCT04650854,own,Pooled safety data from MycarinG and MG0007,https://pubmed.ncbi.nlm.nih.gov/40034001/
+40105996,NCT03971422,cited,Extension report; names MycarinG as the parent study,https://pubmed.ncbi.nlm.nih.gov/40105996/
+40105996,NCT04124965,own,MG0004 results,https://pubmed.ncbi.nlm.nih.gov/40105996/
+40105996,NCT04650854,cited,Names the study patients could switch to,https://pubmed.ncbi.nlm.nih.gov/40105996/
+40202593,NCT04524273,own,MINT results,https://pubmed.ncbi.nlm.nih.gov/40202593/
+40216299,NCT05150210,own,Feasibility study registered under this ID,https://pubmed.ncbi.nlm.nih.gov/40216299/
+40257852,NCT03049956,own,Model built on data from this diagnostic study,https://pubmed.ncbi.nlm.nih.gov/40257852/
+40264778,NCT03979521,own,Burden of disease study analysis,https://pubmed.ncbi.nlm.nih.gov/40264778/
+40320172,NCT06221501,own,Perioperative efgartigimod trial results,https://pubmed.ncbi.nlm.nih.gov/40320172/
+40425008,NCT04561557,own,Case report of patients treated in this CAR-T trial,https://pubmed.ncbi.nlm.nih.gov/40425008/
+40426137,NCT06624345,own,Inspiratory training RCT results,https://pubmed.ncbi.nlm.nih.gov/40426137/
+40450840,NCT04115293,own,Subgroup analysis of RAISE,https://pubmed.ncbi.nlm.nih.gov/40450840/
+40504283,NCT03315130,own,Dose changes measured from the parent studies' baseline through RAISE-XT,https://pubmed.ncbi.nlm.nih.gov/40504283/
+40504283,NCT04115293,own,Dose changes measured from the parent studies' baseline through RAISE-XT,https://pubmed.ncbi.nlm.nih.gov/40504283/
+40504283,NCT04225871,own,Dose changes measured from the parent studies' baseline through RAISE-XT,https://pubmed.ncbi.nlm.nih.gov/40504283/
+40515798,NCT04951622,own,Psychometric analysis of Vivacity-MG3 data,https://pubmed.ncbi.nlm.nih.gov/40515798/
+40620733,NCT05514873,own,MG0017 results,https://pubmed.ncbi.nlm.nih.gov/40620733/
+40675736,NCT05992025,cited,Narrative review of biomarkers,https://pubmed.ncbi.nlm.nih.gov/40675736/
+40755069,NCT03971422,own,PRO results from MycarinG,https://pubmed.ncbi.nlm.nih.gov/40755069/
+40812271,NCT04202341,own,SPOTLIGHT registry analysis,https://pubmed.ncbi.nlm.nih.gov/40812271/
+40856088,NCT04146051,own,12-month follow-up of this phase 2 trial,https://pubmed.ncbi.nlm.nih.gov/40856088/
+40913424,NCT02110706,own,Proteomics on BeatMG baseline serum,https://pubmed.ncbi.nlm.nih.gov/40913424/
+41021216,NCT03772587,cited,Drug review,https://pubmed.ncbi.nlm.nih.gov/41021216/
+41021216,NCT04951622,cited,Drug review,https://pubmed.ncbi.nlm.nih.gov/41021216/
+41074934,NCT05681715,own,Self-administration crossover trial results,https://pubmed.ncbi.nlm.nih.gov/41074934/
+41101309,NCT04561557,own,Patients treated in this phase 1 CAR-T trial,https://pubmed.ncbi.nlm.nih.gov/41101309/
+41114833,NCT07022028,own,Ventilator weaning study registered under this ID,https://pubmed.ncbi.nlm.nih.gov/41114833/
+41176941,NCT04561557,cited,Review of CAR T in multiple sclerosis,https://pubmed.ncbi.nlm.nih.gov/41176941/
+41176941,NCT06220201,cited,Review of CAR T in multiple sclerosis,https://pubmed.ncbi.nlm.nih.gov/41176941/
+41180124,NCT06587867,own,Seronegative MG efgartigimod study results,https://pubmed.ncbi.nlm.nih.gov/41180124/
+41194516,NCT02950155,own,Long-term RINOMAX follow-up,https://pubmed.ncbi.nlm.nih.gov/41194516/
+41200184,NCT06827587,own,Protocol of this telitacicept trial,https://pubmed.ncbi.nlm.nih.gov/41200184/
+41205003,NCT03971422,own,MGII analysis of MycarinG,https://pubmed.ncbi.nlm.nih.gov/41205003/
+41500177,NCT03792659,own,Analysis that includes the EXPLORE-MG registry,https://pubmed.ncbi.nlm.nih.gov/41500177/
+41506767,NCT06443333,own,NIDBase cohort profile,https://pubmed.ncbi.nlm.nih.gov/41506767/
+41514038,NCT04146051,own,Phase 2b results,https://pubmed.ncbi.nlm.nih.gov/41514038/
+41514039,NCT04146051,own,Biomarker analysis of the phase 2b trial,https://pubmed.ncbi.nlm.nih.gov/41514039/
+41517964,NCT03669588,own,Post hoc subgroup analysis of ADAPT,https://pubmed.ncbi.nlm.nih.gov/41517964/
+41547654,NCT04431895,own,Tofacitinib cohort from this pilot study,https://pubmed.ncbi.nlm.nih.gov/41547654/
+41720335,NCT07125105,own,Protocol of this crossover pilot,https://pubmed.ncbi.nlm.nih.gov/41720335/
+41747738,NCT06371040,own,Single-cell profiling in this phase 1 study,https://pubmed.ncbi.nlm.nih.gov/41747738/
+41904994,NCT06815133,own,Real-world zilucoplan study registered under this ID,https://pubmed.ncbi.nlm.nih.gov/41904994/
+41923497,NCT05455840,own,Prespecified secondary analysis of this trial,https://pubmed.ncbi.nlm.nih.gov/41923497/
+41945880,NCT05919407,own,Amifampridine results of this crossover trial,https://pubmed.ncbi.nlm.nih.gov/41945880/
+41945881,NCT05919407,own,Pyridostigmine results of this crossover trial,https://pubmed.ncbi.nlm.nih.gov/41945881/
+41999078,NCT05992025,own,DIG-MG results,https://pubmed.ncbi.nlm.nih.gov/41999078/
+42030965,NCT05070858,own,NIMBLE results,https://pubmed.ncbi.nlm.nih.gov/42030965/
+42043793,NCT05218096,own,Vemircopan trial results,https://pubmed.ncbi.nlm.nih.gov/42043793/
+42084498,NCT04951622,own,Post hoc analysis including Vivacity-MG3,https://pubmed.ncbi.nlm.nih.gov/42084498/
+42234197,NCT03669588,own,Subgroup analyses of ADAPT,https://pubmed.ncbi.nlm.nih.gov/42234197/
+42360473,NCT04951622,own,Prespecified analysis of Vivacity-MG3,https://pubmed.ncbi.nlm.nih.gov/42360473/
+42388397,NCT03971422,own,Final pooled analysis of MycarinG and both extensions,https://pubmed.ncbi.nlm.nih.gov/42388397/
+42388397,NCT04124965,own,Final pooled analysis of MycarinG and both extensions,https://pubmed.ncbi.nlm.nih.gov/42388397/
+42388397,NCT04650854,own,Final pooled analysis of MycarinG and both extensions,https://pubmed.ncbi.nlm.nih.gov/42388397/
+42507440,NCT05556096,own,PREVAIL results,https://pubmed.ncbi.nlm.nih.gov/42507440/
+42551446,NCT06688253,own,Prospective efgartigimod crisis study,https://pubmed.ncbi.nlm.nih.gov/42551446/
+42573995,NCT04524273,own,Prespecified analysis of MINT,https://pubmed.ncbi.nlm.nih.gov/42573995/
+42592412,NCT07022028,own,Analysis of the weaning study's patients,https://pubmed.ncbi.nlm.nih.gov/42592412/
+42675831,NCT04951622,own,Ocular subgroup of Vivacity-MG3,https://pubmed.ncbi.nlm.nih.gov/42675831/
+42699831,NCT04818671,own,ADAPT-SC+ final results,https://pubmed.ncbi.nlm.nih.gov/42699831/
+42853533,NCT06312644,cited,Pharmacovigilance paper; names an ongoing pregnancy study,https://pubmed.ncbi.nlm.nih.gov/42853533/
+42855714,NCT05556096,own,Describes how these trials' protocols were developed,https://pubmed.ncbi.nlm.nih.gov/42855714/
+42855714,NCT06607627,own,Describes how these trials' protocols were developed,https://pubmed.ncbi.nlm.nih.gov/42855714/
+42867600,NCT05039190,own,Post hoc analysis of this batoclimab trial,https://pubmed.ncbi.nlm.nih.gov/42867600/
+43106991,NCT06700616,own,MG-China cohort baseline analysis,https://pubmed.ncbi.nlm.nih.gov/43106991/
+43107414,NCT04535843,own,Omics in the cohort registered under this ID,https://pubmed.ncbi.nlm.nih.gov/43107414/
+43163849,NCT04951622,own,Vivacity-MG3 open-label extension results,https://pubmed.ncbi.nlm.nih.gov/43163849/
