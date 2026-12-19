@@ -40,8 +40,11 @@ def run_checks(data_dir: Path, max_age_days: float, live: Fetcher | None = None)
         return out
     add("ingest_finished", True, f"{m['condition']!r} finished {m['finished_at']}")
 
+    # After --since-last, the trial list and update days come from a listing; else the pages.
+    listing = m.get("ctgov_listing", m["ctgov_pages"])
+    ctgov = list(dict.fromkeys(m["ctgov_pages"] + listing))
     resps, bad = {}, []
-    for source, keys in (("ctgov", m["ctgov_pages"]), ("pubmed", m["esearch"] + m["efetch"])):
+    for source, keys in (("ctgov", ctgov), ("pubmed", m["esearch"] + m["efetch"])):
         for key in keys:
             try:
                 resps[key] = load(data_dir / "raw", source, key)
@@ -54,7 +57,7 @@ def run_checks(data_dir: Path, max_age_days: float, live: Fetcher | None = None)
     if bad:
         return out
 
-    oldest = min(resps[k].fetched_at for k in m["ctgov_pages"] + m["efetch"])
+    oldest = min(resps[k].fetched_at for k in listing + m["efetch"])
     age = (datetime.now(UTC) - datetime.fromisoformat(oldest)).total_seconds() / 86400
     add("cache_fresh", age <= max_age_days, f"oldest response {age:.1f} days old ({oldest})")
 
@@ -66,7 +69,7 @@ def run_checks(data_dir: Path, max_age_days: float, live: Fetcher | None = None)
     def one(sql: str, *params: object) -> int:
         return con.execute(sql, list(params)).fetchone()[0]
 
-    pages = [resps[k] for k in m["ctgov_pages"]]
+    pages = [resps[k] for k in listing]
     reported, rows = ctgov_total(pages[0]), one("SELECT count(*) FROM trials")
     unique = one("SELECT count(DISTINCT nct_id) FROM trials")
     more = json.loads(pages[-1].body).get("nextPageToken")

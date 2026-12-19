@@ -13,7 +13,7 @@ from . import __version__
 from .check import run_checks
 from .evaluate import evaluate
 from .fetch import Fetcher, FetchError, log
-from .ingest import ingest
+from .ingest import SyncError, ingest, ingest_since_last
 from .link import build
 from .records import SchemaDrift
 from .report import write_report
@@ -38,9 +38,13 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     ap.add_argument("--data", type=Path, default=Path("data"), help="default: ./data")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("ingest", help="fetch trials and papers into the raw cache (resumable)")
-    p.add_argument("--condition", default="Duchenne muscular dystrophy")
+    p.add_argument("--condition", help="default: Duchenne muscular dystrophy")
     p.add_argument("--page-size", type=int, default=100)
-    p.add_argument("--refresh", action="store_true", help="ignore the cache and fetch again")
+    how = p.add_mutually_exclusive_group()
+    how.add_argument("--refresh", action="store_true", help="ignore the cache and fetch again")
+    how.add_argument(
+        "--since-last", action="store_true", help="fetch only trials updated since the last run"
+    )
     p = sub.add_parser("link", help="parse the cache, resolve links, update the Parquet tables")
     p.add_argument("--rebuild", action="store_true", help="replace the tables instead")
     p = sub.add_parser("check", help="completeness and freshness checks; exit 1 on any FAIL")
@@ -58,8 +62,14 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     if args.cmd == "ingest":
         fetcher = make_fetcher(args.data, args.refresh, transport)
         try:
-            ingest(fetcher, args.data, args.condition, args.page_size)
-        except FetchError as e:
+            if args.since_last:
+                if args.condition:
+                    raise SyncError("--since-last continues the last run's condition")
+                ingest_since_last(fetcher, args.data, args.page_size)
+            else:
+                condition = args.condition or "Duchenne muscular dystrophy"
+                ingest(fetcher, args.data, condition, args.page_size)
+        except (FetchError, SyncError, SchemaDrift) as e:
             log(f"ingest stopped: {e}")
             return 2
     elif args.cmd == "link":

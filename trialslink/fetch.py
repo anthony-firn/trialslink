@@ -79,6 +79,7 @@ class Fetcher:
     intervals: dict[str, float]  # source -> minimum seconds between requests
     extra: dict[str, dict[str, str]] = field(default_factory=dict)  # sent, never cached
     refresh: bool = False
+    tag: str = ""  # if set, part of every cache key: this run's responses replace no stored one
     max_tries: int = 5
     max_wait: float = 120.0
     sleep: Callable[[float], None] = field(default_factory=lambda: time.sleep)
@@ -96,7 +97,9 @@ class Fetcher:
         refresh: bool = False,
     ) -> Response:
         params, form = params or {}, form or {}
-        blob = json.dumps([url, sorted(params.items()), sorted(form.items())])
+        blob = json.dumps(
+            [url, sorted(params.items()), sorted(form.items())] + [self.tag] * bool(self.tag)
+        )
         key = sha256(blob.encode())[:24]
         meta_path = self.cache_dir / source / f"{key}.json"
         if meta_path.exists() and not (refresh or self.refresh):
