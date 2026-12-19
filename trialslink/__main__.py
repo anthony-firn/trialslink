@@ -15,6 +15,7 @@ from .evaluate import evaluate
 from .fetch import Fetcher, FetchError, log
 from .ingest import ingest
 from .link import build
+from .records import SchemaDrift
 from .report import write_report
 
 
@@ -40,7 +41,8 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     p.add_argument("--condition", default="Duchenne muscular dystrophy")
     p.add_argument("--page-size", type=int, default=100)
     p.add_argument("--refresh", action="store_true", help="ignore the cache and fetch again")
-    sub.add_parser("link", help="parse the cache, resolve links, write Parquet tables")
+    p = sub.add_parser("link", help="parse the cache, resolve links, update the Parquet tables")
+    p.add_argument("--rebuild", action="store_true", help="replace the tables instead")
     p = sub.add_parser("check", help="completeness and freshness checks; exit 1 on any FAIL")
     p.add_argument("--max-age-days", type=float, default=7.0)
     p.add_argument("--offline", action="store_true", help="don't ask ClinicalTrials.gov")
@@ -61,7 +63,11 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
             log(f"ingest stopped: {e}")
             return 2
     elif args.cmd == "link":
-        print(build(args.data))
+        try:
+            print(build(args.data, args.rebuild))
+        except SchemaDrift as e:
+            log(f"link stopped: {e}")
+            return 2
     elif args.cmd == "check":
         live = None if args.offline else make_fetcher(args.data, True, transport)
         results = run_checks(args.data, args.max_age_days, live)

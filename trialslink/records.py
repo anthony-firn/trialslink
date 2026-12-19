@@ -11,6 +11,10 @@ from .ids import find_ncts, normalize_doi, normalize_pmid
 from .mentions import find_mentions
 
 
+class SchemaDrift(RuntimeError):
+    """A source record or a stored table no longer has the shape this code reads and writes."""
+
+
 def valid_json(body: bytes) -> str | None:
     """For ClinicalTrials.gov pages and PubMed searches. NCBI can send errors with HTTP 200."""
     try:
@@ -54,11 +58,15 @@ def trial_rows(pages: Iterable[Response]) -> list[dict]:
     rows = []
     for page in pages:
         for study in json.loads(page.body)["studies"]:
-            p = study["protocolSection"]
-            ident, status = p["identificationModule"], p.get("statusModule", {})
+            try:
+                p = study["protocolSection"]
+                ident, status = p["identificationModule"], p.get("statusModule", {})
+                nct = ident["nctId"]
+            except KeyError as e:
+                raise SchemaDrift(f"a ClinicalTrials.gov study has no {e}: {page.url}") from e
             start = status.get("startDateStruct", {}).get("date", "")[:4]
             refs = p.get("referencesModule", {}).get("references", [])
-            nct, canonical = ident["nctId"], json.dumps(study, sort_keys=True).encode()
+            canonical = json.dumps(study, sort_keys=True).encode()
             rows.append(
                 {
                     "nct_id": nct,

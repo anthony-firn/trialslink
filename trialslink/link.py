@@ -4,17 +4,17 @@ from __future__ import annotations
 
 import json
 import shutil
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import duckdb
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from .fetch import load
+from .fetch import load, now_iso
 from .ids import doi_key
 from .mentions import CITED, REGISTRATION, decide
-from .records import paper_rows, trial_rows
+from .records import SchemaDrift, paper_rows, trial_rows
 
 REVIEW_TYPES = {"Review", "Systematic Review", "Meta-Analysis"}
 # A registration statement in the abstract is as direct as PubMed's registry field.
@@ -131,17 +131,125 @@ def resolve(trials: list[dict], papers: list[dict]) -> tuple[list[dict], list[di
     return links, unresolved
 
 
+STR, LIST = pa.string(), pa.list_(pa.string())
+PROVENANCE = [(c, STR) for c in ("source", "source_url", "fetched_at", "raw_key", "content_hash")]
+MENTION = pa.struct([(c, STR) for c in ("nct_id", "where", "section", "rule", "role", "text")])
+# The tables' columns, declared: rows and stored files that don't match fail (schema drift).
+SCHEMAS = {
+    "trials": pa.schema(
+        [("nct_id", STR), ("aliases", LIST), ("title", STR), ("status", STR)]
+        + [("start_year", pa.int64()), ("last_update", STR), ("has_results", pa.bool_())]
+        + [("phases", LIST), *PROVENANCE, ("n_references", pa.int64())]
+    ),
+    "papers": pa.schema(
+        [("pmid", STR), ("doi", STR), ("title", STR), ("journal", STR), ("pub_year", pa.int64())]
+        + [("pub_types", LIST), ("databank_ncts", LIST), ("text_ncts", LIST)]
+        + [("mentions", pa.list_(MENTION)), *PROVENANCE]
+    ),
+    "links": pa.schema(
+        [("nct_id", STR), ("pmid", STR), ("doi", STR), ("confidence", STR), ("reason", STR)]
+        + [("evidence", LIST), ("found_by", STR), ("role", STR), ("role_rule", STR)]
+        + [("role_where", STR), ("role_text", STR), ("fetched_at", STR)]
+        + [("trial_content_hash", STR), ("paper_content_hash", STR)]
+    ),
+}
+KEYS = {"trials": ("nct_id",), "papers": ("pmid",), "links": ("nct_id", "pmid")}
+PARTITIONS = {"trials": "start_year", "papers": "pub_year", "links": None}
+HIVE_NULL = "__HIVE_DEFAULT_PARTITION__"  # pyarrow's directory name for a null partition value
+
+
+def to_table(rows: list[dict], name: str) -> pa.Table:
+    schema = SCHEMAS[name]
+    for r in rows:
+        if set(r) != set(schema.names):
+            extra, gone = sorted(set(r) - set(schema.names)), sorted(set(schema.names) - set(r))
+            raise SchemaDrift(f"{name} rows: new columns {extra}, missing columns {gone}")
+    return pa.Table.from_pylist(rows, schema=schema)
+
+
+def drift(ours: pa.Schema, theirs: pa.Schema) -> str:
+    a, b = {f.name: f.type for f in ours}, {f.name: f.type for f in theirs}
+    diff = [f"new column {c}" for c in b if c not in a] + [f"no {c}" for c in a if c not in b]
+    diff += [f"{c} is {b[c]}, not {a[c]}" for c in a if c in b and a[c] != b[c]]
+    return ", ".join(diff) or "columns in another order"
+
+
+def stored(path: Path, name: str) -> dict[str, pa.Table]:
+    """A table's files grouped by partition directory ("" if unpartitioned), with the partition
+    column put back. Fails on any file whose columns differ from the declared ones."""
+    schema, partition = SCHEMAS[name], PARTITIONS[name]
+    want = schema.remove(schema.get_field_index(partition)) if partition else schema
+    parts: dict[str, list[pa.Table]] = defaultdict(list)
+    for f in sorted(path.glob("*/*.parquet" if partition else "*.parquet")):
+        t = pq.read_table(f, schema=None).replace_schema_metadata(None)
+        if t.schema != want:
+            raise SchemaDrift(f"{f}: {drift(want, t.schema)}; run `link --rebuild`")
+        if partition:
+            value = f.parent.name.split("=", 1)[1]
+            column = pa.array([None if value == HIVE_NULL else value] * len(t)).cast(pa.int64())
+            t = t.append_column(schema.field(partition), column).select(schema.names)
+        parts[f.parent.name if partition else ""].append(t)
+    return {k: pa.concat_tables(v) for k, v in parts.items()}
+
+
+def upsert(rows: list[dict], path: Path, name: str) -> tuple[list[dict], int]:
+    """Make the table at `path` hold exactly `rows`, rewriting only the partitions whose rows
+    changed. Returns one change-log entry per key added, updated or removed, and the number of
+    partitions written. Running it again with the same rows changes nothing."""
+    partition, key = PARTITIONS[name], KEYS[name]
+    new, old = to_table(rows, name), stored(path, name)
+    want: dict[str, pa.Table] = {"": new}
+    if partition:
+        values = new.column(partition).to_pylist()
+        names = [f"{partition}={HIVE_NULL if v is None else v}" for v in values]
+        want = {d: new.take([i for i, x in enumerate(names) if x == d]) for d in sorted(set(names))}
+
+    def same(a: pa.Table, b: pa.Table) -> bool:
+        def canon(t: pa.Table) -> list[str]:
+            return sorted(json.dumps(r, sort_keys=True) for r in t.to_pylist())
+
+        return canon(a) == canon(b)
+
+    written = 0
+    for part in sorted(set(old) | set(want)):
+        if part in old and part in want and same(old[part], want[part]):
+            continue
+        shutil.rmtree(path / part, ignore_errors=True)
+        if part in want:
+            write_table(want[part], path / part if not partition else path, partition, append=True)
+        written += 1
+    before = {tuple(r[k] for k in key): r for t in old.values() for r in t.to_pylist()}
+    after = {tuple(r[k] for k in key): r for r in new.to_pylist()}
+    log = []
+    for k in sorted(before.keys() | after.keys()):
+        a, b = before.get(k), after.get(k)
+        if a == b:
+            continue
+        entry = {"table": name, "key": k[0] if len(k) == 1 else list(k)}
+        entry["change"] = "added" if a is None else "removed" if b is None else "updated"
+        if a and b:
+            entry["columns"] = [c for c in new.schema.names if a[c] != b[c]]
+        log.append(entry)
+    return log, written
+
+
 def write_table(
-    rows: list[dict] | pa.Table, path: Path, partition: str | None = None, group_rows: int = 2**20
+    rows: list[dict] | pa.Table,
+    path: Path,
+    partition: str | None = None,
+    group_rows: int = 2**20,
+    append: bool = False,
 ) -> None:
-    shutil.rmtree(path, ignore_errors=True)
+    """Write a table, replacing the directory (or, with `append`, adding to it)."""
+    if not append:
+        shutil.rmtree(path, ignore_errors=True)
     table = rows if isinstance(rows, pa.Table) else pa.Table.from_pylist(rows)
     if partition:
         # min = max: fill each row group before starting the next, as write_table does.
         groups = {"min_rows_per_group": group_rows, "max_rows_per_group": group_rows}
         pq.write_to_dataset(table, path, partition_cols=[partition], **groups)
     else:
-        path.mkdir(parents=True)
+        path.mkdir(parents=True, exist_ok=append)
         pq.write_table(table, path / "part-0.parquet", row_group_size=group_rows)
 
 
@@ -155,24 +263,38 @@ def connect(data_dir: Path) -> duckdb.DuckDBPyConnection:
     return con
 
 
-def build(data_dir: Path) -> dict:
+def build(data_dir: Path, rebuild: bool = False) -> dict:
     manifest = json.loads((data_dir / "manifest.json").read_text())
     if not manifest.get("finished_at"):
         raise SystemExit("the last ingest did not finish; run `ingest` again (it resumes)")
     raw = data_dir / "raw"
     trials = trial_rows(load(raw, "ctgov", k) for k in manifest["ctgov_pages"])
-    # The retry fetch in ingest can return a paper twice; keep one row per PMID.
+    if "trial_pages" in manifest:  # after --since-last, older pages also hold replaced versions
+        trials = [t for t in trials if manifest["trial_pages"].get(t["nct_id"]) == t["raw_key"]]
+    # One row per requested PMID: the retry fetch in ingest can return a paper twice, and a paper
+    # fetched again by --since-last comes later in the list than the copy it replaces.
+    wanted = set(manifest["requested_pmids"])
     papers = paper_rows(load(raw, "pubmed", k) for k in manifest["efetch"])
-    papers = list({p["pmid"]: p for p in papers}.values())
+    papers = list({p["pmid"]: p for p in papers if p["pmid"] in wanted}.values())
     links, unresolved = resolve(trials, papers)
     tables = data_dir / "tables"
     # Partition keys are values a refresh rarely changes (start year, publication year), so an
-    # incremental refresh would rewrite only the partitions it touches. Status changes over a
-    # trial's life, so it isn't a key. (This version rewrites everything; the data is small.)
+    # update rewrites only the partitions it touches. Status changes over a trial's life, so it
+    # isn't a key.
     for t in trials:
         t["n_references"] = len(t.pop("references"))
-    write_table(trials, tables / "trials", "start_year")
-    write_table(papers, tables / "papers", "pub_year")
-    write_table(links, tables / "links")
+    log, written = [], 0
+    for name, rows in (("trials", trials), ("papers", papers), ("links", links)):
+        if rebuild:
+            write_table(to_table(rows, name), tables / name, PARTITIONS[name])
+            log.append({"table": name, "change": "rebuilt", "rows": len(rows)})
+            continue
+        changes, n = upsert(rows, tables / name, name)
+        log, written = log + changes, written + n
     (tables / "unresolved_refs.json").write_text(json.dumps(unresolved, indent=1))
-    return {"trials": len(trials), "papers": len(papers), "links": len(links)}
+    at = now_iso()
+    with (tables / "changes.jsonl").open("a") as fh:
+        fh.writelines(json.dumps({"at": at, **c}) + "\n" for c in log)
+    counts = {"trials": len(trials), "papers": len(papers), "links": len(links)}
+    changed = Counter(c["change"] for c in log)
+    return counts | dict(changed) | {"partitions_written": written}
