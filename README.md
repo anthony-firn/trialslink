@@ -119,6 +119,8 @@ and [`report/mentions-myasthenia.csv`](report/mentions-myasthenia.csv).
 - Extension papers follow one rule: the parent trial is own when the paper reports results from
   the parent's period, measures change from its baseline, or lists its ID as the paper's own
   registration; it is cited when named only as background or as where participants came from.
+  Writing this rule down changed one held-out label after the first run (PMID 31698177 with
+  NCT01997229, from unsure to cited), which lowers the reported cited recall.
 
 Both sets were ingested on 2026-12-19 (Duchenne: 510 trials, 739 papers, 891 links; myasthenia
 gravis: 360 trials, 401 papers, 480 links). `evaluate` refuses a labels file that doesn't cover
