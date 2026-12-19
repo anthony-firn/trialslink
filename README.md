@@ -12,6 +12,7 @@ python -m trialslink ingest     # fetch trials, then their papers, into a raw ca
 python -m trialslink link       # parse the cache, resolve links, write Parquet tables
 python -m trialslink check      # completeness and freshness checks; exits 1 on any FAIL
 python -m trialslink report     # counts, a labelled sample, a layout comparison
+python -m trialslink evaluate report/mentions-duchenne.csv   # own-or-cited rules against labels
 ```
 
 ## Last run (2026-12-05, Duchenne muscular dystrophy)
@@ -30,7 +31,8 @@ with AI assistance; a small sample, so treat the rates as rough).
   being about the trial (a mouse study naming the trial its dose went to, a treatment-guidance
   paper, an extension study naming its parent trial), and a 2017 review that a trial registered
   in 2022 lists as its *result*. The three hits were papers that do report or analyse the trial
-  and that the trial record doesn't list, which is why abstract mentions are kept.
+  and that the trial record doesn't list, which is why abstract mentions are kept. (The next
+  section's rules move the mouse study and the extension study to low.)
 - **Low: 2 of 5 (one unsure).** Low is mostly "the trial record cites it as background", and
   most of those are other trials' papers. But one sponsor (ImagingDMD, NCT01484678) files its
   own cohort papers as background. With the review above, the reference type a sponsor picks
@@ -51,6 +53,107 @@ status left the status-filtered join at 125 ms, because pruning keeps one big fi
 group. Synthetic copies compress better than real data; treat that table as a direction, not a
 benchmark. The pipeline still writes trials partitioned by start year: at this size that costs
 more than it saves, and the comparison is there to show it.
+
+## Own trial or citation (2026-12-19)
+
+A paper names a trial either because it reports it (results, protocol, an analysis of its data
+or participants) or because it cites it (a parent trial, an extension still running, the trials
+a review covers). `link` now reads every place a PubMed record names an NCT ID, decides which,
+and keeps the words it decided on (`trialslink/mentions.py`). It reads the title, the abstract
+with its section labels, and PubMed's registry field (DataBank). The first rule that matches
+decides:
+
+| rule | role | matches when |
+|---|---|---|
+| `registration_section` | own | the abstract section's label names a registration: TRIAL REGISTRATION, CLINICALTRIALS.GOV IDENTIFIER, CLINICAL TRIAL NUMBER |
+| `registration_statement` | own | the words before the ID include "registered", "registration", "identifier", "NCT number" or "ClinicalTrials.gov number" |
+| `review_paper` | cited | PubMed types the paper as a Review or Systematic Review |
+| `this_study` | own | "this/our/the present ... study (NCT..." ends at the ID, or the sentence says "here we" or "we report" |
+| `other_trial` | cited | before the ID: previous(ly), earlier, prior, original, parent/other/another ... trial, for example; after it: currently, is recruiting, is ongoing, will be |
+| `uses_data` | own | before the ID: data, participants, enrolled, samples, specimens, post hoc, as part of, secondary/exploratory/pooled/baseline analysis |
+| (a list) | as the ID before | the ID follows another within 40 characters with none of the words above between them ("NCT... and NCT...") |
+| `title` | own | the title names it |
+| `methods_section` | own | the abstract section is methods, design, setting, objective or aims |
+| `no_cue` | unclear | nothing above matched |
+| `registry_field` | own | the registry field names it (a Review there reads as cited) |
+
+"Before the ID" is the text since the sentence started or since the previous ID; a full stop
+inside brackets doesn't end a sentence. A paper that names a trial more than once gets one
+decision: own wording in the title or abstract first, then cited wording, then the registry
+field, then unclear. Meta-analyses aren't treated as reviews: sponsors file pooled analyses of
+their own trials' data under that type.
+
+The decision feeds the tiers. A registration statement counts like the registry field (high
+unless the paper is a review or meta-analysis). A paper that names the trial as another one, or
+is a review, puts the link at low, or medium when the trial record lists the paper as a result
+(the two sources disagree). Unclear changes nothing. Each link has `role`, `role_rule`,
+`role_where` (for example `abstract: TRIAL REGISTRATION`) and `role_text` (the words around the
+ID), and `papers.mentions` keeps every mention. The `role_evidence` check fails if a link whose
+paper names the trial lacks them.
+
+**How it was measured.** Every (paper, trial) pair where the paper names the trial was labelled
+own (the paper reports it: results, protocol, an analysis of its data, samples or participants),
+cited, or unsure, from the title and abstract, with a reason per pair (labels drafted with AI
+assistance): [`report/mentions-duchenne.csv`](report/mentions-duchenne.csv) and
+[`report/mentions-myasthenia.csv`](report/mentions-myasthenia.csv). The rules were written while
+reading the Duchenne set, so its numbers are optimistic. Myasthenia gravis was held out: its
+labels were committed after the rules and before the rules were run on it, and the rules were
+not changed afterwards. The rules and both label sets were written in the same session, so read
+the held-out labels as a careful check, not an independent one. Both sets were ingested on
+2026-12-19 (Duchenne: 510 trials, 739 papers, 891 links; myasthenia gravis: 360 trials, 401
+papers, 479 links). `evaluate` refuses a labels file that doesn't cover exactly the pairs in the
+tables. Its output is in `report/own-or-cited-*.md`, with every disagreement.
+
+| | Duchenne (rules written on it) | myasthenia gravis (held out) |
+|---|---|---|
+| pairs (unsure, left out) | 208 (6) | 173 (1) |
+| own: precision | 181 of 184 (98%, 95-99%) | 137 of 151 (91%, 85-94%) |
+| own: recall | 181 of 188 (96%, 93-98%) | 137 of 148 (93%, 87-96%) |
+| cited: precision | 11 of 11 (100%, 74-100%) | 7 of 7 (100%, 65-100%) |
+| cited: recall | 11 of 14 (79%, 52-92%) | 7 of 24 (29%, 15-49%) |
+
+Ranges are 95% Wilson intervals.
+
+The rest were unclear: 7 own on Duchenne; 11 own and 3 cited held out.
+
+Tiers before (commit `0efb508`) and after, on the same cache. Each cell: labelled pairs in that
+tier that are own, of those judged. Links whose paper doesn't name the trial can't move, and
+none did.
+
+| tier | Duchenne before | after | myasthenia gravis before | after |
+|---|---|---|---|---|
+| high | 147 of 150 | 151 of 151 | 128 of 140 | 131 of 143 |
+| medium | 41 of 52 | 37 of 40 | 20 of 32 | 17 of 22 |
+| low | none | 0 of 11 | none | 0 of 7 |
+
+No pair labelled own moved down in either set. On the December 5 sample of 20 links (same
+labels, re-scored on the new cache): high 7 of 7 right became 8 of 8 (a follow-up paper with a
+registration section moved up), medium 3 of 7 became 2 of 4 (the mouse study and the extension
+study moved to low), low 2 of 5 became 2 of 7. The guidance paper stayed medium (it names its
+trials in a methods section), and so did the 2017 review (it doesn't name the trial; the trial
+record does).
+
+**What the rules miss** (held-out disagreements, all listed in
+`report/own-or-cited-myasthenia.md`):
+
+- 17 of the 24 cited pairs. Phase 3 papers name their extension studies in the methods: "an
+  open-label extension is ongoing (NCT...)" (4 pairs). The rules read "ongoing" only after an
+  ID, so the methods section makes these own; a fifth names "the MG0007 study" patients could
+  switch to. PubMed's registry field lists trials that a comment, a drug review PubMed types as
+  a trial, a retrospective review of patients and a pharmacovigilance paper only mention (4). A
+  survey of registry records names three trials after the word "data" (3). A systematic
+  review's "Trial registration number" line (registration rules come before the review rule),
+  and a surveillance paper's "identifier" for the patients it excluded, read as registrations
+  (2). Three cited pairs came out unclear.
+- So among the 143 labelled held-out pairs in the high tier, 12 are citations; medium has 5 of 22.
+- The 11 own pairs left unclear name their trial in a background or introduction section (6)
+  or in an abstract without section labels (5), usually as "In the phase 3 X study (NCT...),
+  drug Y improved...". The other evidence sets their tier.
+- Full text and reference lists aren't read. PubMed has a reference list for 409 of the 739
+  Duchenne papers. In the 180 Duchenne papers that name a trial in the tables, 23 reference
+  lists hold NCT IDs: 53 IDs, 11 of them the paper's own trial by the labels.
+- English cue words only, written for abstracts; two small sets from two conditions, so the
+  intervals are wide (cited precision on 7 pairs is consistent with 65%).
 
 ## Checks
 
@@ -94,6 +197,9 @@ The check list under "How it works" below is the short version.
 - `provenance`: no row without source, URL, fetch time and content hash; every link points to
   the exact trial and paper versions (by hash) it was built from; every row comes from the latest
   ingest. Tests: `test_every_row_has_provenance`, `test_link_keeps_hashes_of_both_records`.
+- `role_evidence`: every link whose paper names the trial has its role, rule, place and words.
+  Tests: `test_trials_a_paper_names_carry_the_decision_and_its_evidence`,
+  `test_a_decision_without_its_evidence_fails`.
 
 **Seeing a check fail.** Take a clean data directory, damage a copy, run `check` on it. These
 outputs come from the recorded test fixture (a six-trial run); the first run passes.
@@ -143,8 +249,8 @@ are day-level (see the limit above).
   here. There is no title or author matching.
 - **Confidence tiers are hand-written rules, not a trained model,** and the precision above
   comes from 20 labelled links (labels drafted with AI assistance). That is a sanity check, not
-  a measurement with tight error bars. The obvious next rule: only count an abstract mention when it reads like the paper's own
-  registration ("ClinicalTrials.gov identifier: NCT..."), not a citation of another trial.
+  a measurement with tight error bars. Whether a paper names a trial as its own or as a citation
+  is measured on 381 labelled pairs (above), and the rules still miss most held-out citations.
 - **Day-level freshness.** ClinicalTrials.gov exposes update dates, not times, so a trial updated
   twice on the snapshot day can't be told apart.
 - **Prior art exists.** Trial-reporting trackers (for example EBM DataLab's) do this at scale.
@@ -179,12 +285,15 @@ DOI a trial cites without a PMID. Finally it fetches every PubMed record found e
 | `ctgov_background` | trial record | cited as background: usually *another* trial's paper |
 | `pubmed_databank` | PubMed | the paper's registry field lists this NCT ID |
 | `pubmed_abstract` | PubMed | the NCT ID appears in the title or abstract |
+| `pubmed_registration` | PubMed | the abstract states it as the paper's registration |
+| `pubmed_cites` | PubMed | the paper names it as another trial, or is a review |
 | `via_doi`, `via_alias` | either | matched through a citation DOI, or an obsolete NCT ID |
 | `doi_conflict` | both | the citation's DOI disagrees with PubMed's DOI for that PMID |
 
-Tiers: **high** for registry or result-publication evidence on a paper that isn't a review;
-**medium** for that evidence on a review, or an abstract mention alone; **low** for background
-citations and DOI conflicts. Each link has a plain-English `reason` (for example "trial record
+Tiers: **high** for registry, registration-statement or result-publication evidence on a paper
+that isn't a review; **medium** for that evidence on a review, or an abstract mention alone;
+**low** for background citations, papers that cite the trial (medium if the trial record lists
+them as a result) and DOI conflicts. Each link has a plain-English `reason` (for example "trial record
 cites it as background; PubMed ties the paper to NCT01027884") and `found_by`: `ctgov`, `pubmed`
 or `ctgov+pubmed`, which shows where the two sources disagree.
 
@@ -208,6 +317,7 @@ compare counts and IDs with what the sources said:
 - `provenance`: no row without provenance, every link traces to a stored record version, and
   every row comes from the latest ingest.
 - `unique_keys`: no repeated PMID in `papers`, no repeated (NCT ID, PMID) pair in `links`.
+- `role_evidence`: a link whose paper names the trial carries the rule and words it was decided on.
 - Live (skip with `--offline`): the source's current total, and the trials updated upstream since
   the snapshot day, compared ID by ID with ours.
 
@@ -228,6 +338,7 @@ export TRIALSLINK_EMAIL=you@example.org   # NCBI asks for a contact address; you
 python -m trialslink ingest --condition "Duchenne muscular dystrophy"
 python -m trialslink link && python -m trialslink check && python -m trialslink report
 pytest -q        # recorded fixtures, no network (tests/record_fixtures.py re-records them)
+python -m trialslink evaluate report/mentions-duchenne.csv   # needs that condition's tables
 ```
 
 NCBI asks that jobs of more than about 100 requests run on weekends or between 9 pm and 5 am
@@ -266,6 +377,8 @@ The records come from ClinicalTrials.gov and PubMed, run by the US National Libr
 see their terms of use (some PubMed abstracts are under publisher copyright). The raw cache and
 the Parquet tables stay in `data/`, which isn't committed. `report/sample.csv` and
 `report/labels.csv` hold only IDs, titles, years, publication types and the label notes.
+`report/mentions-*.csv` and `report/own-or-cited-*.md` hold only IDs, labels, rule names,
+abstract section names and notes, with a PubMed link per pair.
 `tests/fixtures/edmd.jsonl` is a recorded small run with PubMed XML trimmed by
 `tests/record_fixtures.py`: no author lists, references or copyright lines, and each abstract cut
 to the NCT IDs it names.
