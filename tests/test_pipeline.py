@@ -187,3 +187,22 @@ def test_a_decision_without_its_evidence_fails(ingested, capsys):
     duckdb.execute(f"COPY (SELECT * REPLACE (NULL AS role_text) FROM '{links}') TO '{links}'")
     assert run(ingested, "check", "--offline") == 1
     assert "FAIL  role_evidence" in capsys.readouterr().out
+
+
+def test_evaluate_needs_a_label_for_every_named_pair(ingested, tmp_path, capsys):
+    rows = connect(ingested).execute(NAMED).fetchall()
+    labels = tmp_path / "labels.csv"
+
+    def write(rows):
+        with labels.open("w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["pmid", "nct_id", "label", "why"])
+            w.writerows([pmid, nct, "own", "test"] for nct, pmid, *_ in rows)
+
+    write(rows)
+    assert run(ingested, "evaluate", str(labels)) == 0
+    out = capsys.readouterr().out
+    assert f"| own | {len(rows)} | 0 | 0 |" in out and "| own | precision | 3 | 3 | 100% |" in out
+    write(rows[1:])  # one pair left out: no rate from a convenient subset
+    assert run(ingested, "evaluate", str(labels)) == 1
+    assert "1 pairs unlabelled" in capsys.readouterr().out

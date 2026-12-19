@@ -1,4 +1,4 @@
-"""Command line: python -m trialslink ingest|link|check|report"""
+"""Command line: python -m trialslink ingest|link|check|report|evaluate"""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import httpx
 
 from . import __version__
 from .check import run_checks
+from .evaluate import evaluate
 from .fetch import Fetcher, FetchError, log
 from .ingest import ingest
 from .link import build
@@ -47,6 +48,8 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
     p.add_argument("--out", type=Path, default=Path("report"))
     p.add_argument("--sample", type=int, default=20)
     p.add_argument("--scale", type=int, nargs="+", default=[1], help="layout test sizes, x rows")
+    p = sub.add_parser("evaluate", help="own-or-cited rules against labels; exit 1 on a mismatch")
+    p.add_argument("labels", type=Path, help="CSV: nct_id, pmid, label (own|cited|unsure), why")
     args = ap.parse_args(argv)
     args.data.mkdir(parents=True, exist_ok=True)
 
@@ -67,6 +70,10 @@ def main(argv: list[str] | None = None, transport: httpx.BaseTransport | None = 
         return 1 if any(c.status == "FAIL" for c in results) else 0
     elif args.cmd == "report":
         print(write_report(args.data, args.out, args.sample, tuple(args.scale)))
+    elif args.cmd == "evaluate":
+        text, ok = evaluate(args.data, args.labels)
+        print(text)
+        return 0 if ok else 1
     return 0
 
 
