@@ -9,10 +9,11 @@ fail loudly when data is missing or stale, and Parquet tables you query with Duc
 
 ```
 python -m trialslink ingest     # fetch trials, then their papers, into a raw cache (resumable)
-python -m trialslink link       # parse the cache, resolve links, write Parquet tables
+python -m trialslink link       # parse the cache, resolve links, update the Parquet tables
 python -m trialslink check      # completeness and freshness checks; exits 1 on any FAIL
 python -m trialslink report     # counts, a labelled sample, a layout comparison
 python -m trialslink evaluate report/mentions-duchenne.csv   # own-or-cited rules against labels
+python -m trialslink ingest --since-last   # later: only what changed since the last run
 ```
 
 ## Last run (2026-12-05, Duchenne muscular dystrophy)
@@ -201,10 +202,11 @@ The check list under "How it works" below is the short version.
 
 - `unique_keys`: no repeated PMID in `papers`, no repeated (NCT ID, PMID) pair in `links`. Test:
   `test_duplicated_rows_fail` (the same papers file loaded twice).
-- Re-runs: `link` rebuilds each table from the cache (`write_table` replaces the directory) and
-  keeps one row per PMID (`build`). `test_link_twice_gives_the_same_rows_and_no_duplicates`
-  runs `link` again and compares every row. `test_second_ingest_is_served_from_cache` shows a
-  second `ingest` makes no requests.
+- Re-runs: `link` builds every row from the cache, keeps one row per PMID (`build`) and
+  rewrites only the partitions whose rows differ (`upsert`).
+  `test_link_twice_gives_the_same_rows_and_no_duplicates` runs `link` again and compares every
+  row; `test_a_sync_with_nothing_new_changes_nothing` shows no file is written.
+  `test_second_ingest_is_served_from_cache` shows a second `ingest` makes no requests.
 
 **A stale, missing or changed source fails loudly**
 
@@ -265,6 +267,68 @@ between two public sources and our tables. They say nothing about whether a link
 (that is the labelled sample above) and nothing about the sources being right. The live checks
 are day-level (see the limit above).
 
+## Incremental sync (`ingest --since-last`)
+
+`ingest --since-last` continues from the last finished ingest instead of fetching everything
+(`ingest_since_last` in `trialslink/ingest.py`):
+
+- One request lists every trial's NCT ID and update day (1000 to a page). A second asks for the
+  trials updated since the day before the last run started, with the query the live check
+  already uses (`AREA[LastUpdatePostDate]RANGE[day,MAX]`).
+- It reconciles both with what it holds, and stops before any PubMed request (exit 2; the run
+  is marked unfinished, so `link` and `check` refuse it) when the listing's count differs from the
+  total reported, when a trial's update day differs from ours but the trial isn't among the
+  updates (a gap the cursor missed), or when a record lacks the ID or update day the sync needs
+  (schema drift). Run it again once the cause is fixed; it starts from the last finished state.
+- A trial whose content hash hasn't changed keeps its stored version. Trials no longer listed
+  are dropped, with their papers unless another trial still wants them.
+- PubMed is searched again only for the changed trials' terms, plus the other terms of any
+  earlier search that also asked for a dropped trial (its results hold that trial's papers).
+  Papers a changed trial cites or a new search finds are fetched again; the rest are reused.
+- Every response of a sync is stored under a key of its own, so it never replaces a stored
+  response that a kept row was read from.
+
+`link` updates the tables in place: it rewrites only the partitions whose rows changed and
+appends one line per added, updated or removed row (with the columns that changed) to
+`tables/changes.jsonl`. The columns are declared (`SCHEMAS` in `link.py`); a stored file with
+other columns stops `link` with the difference, until `link --rebuild` replaces the tables.
+
+What the tests show (`tests/test_sync.py`, against a fake ClinicalTrials.gov and PubMed with 45
+trials):
+
+- After each of four syncs, every row of every table except `fetched_at` and `raw_key` equals a
+  full ingest of the source as it is then, and `check --offline` passes. The changes: a trial
+  lists a new paper while PubMed revises its first one; a new trial appears and another's start
+  year moves; a trial leaves the condition (its paper, and a paper found by the same search for
+  an unchanged trial, are handled); a trial is withdrawn.
+- With one changed trial, a sync makes 1 PubMed search where the full ingest makes 3, and
+  rewrites only that trial's start-year partition; the change log names the trial and `status`.
+- A sync with nothing new makes 2 requests and writes no file and no change-log line.
+- It stops on a missing update day (and finishes when run again), on a trial that changed
+  without a recent update day, and `link` stops on a table file with an extra column.
+
+On the Duchenne data (2026-12-19): the full ingest made 37 requests. A sync 39 minutes later
+made 2 (no trial had changed), and every check passed, live ones included. On a copy made to
+look as if the 14 trials updated since December 5 were new, a sync made 4 requests (the
+listing, the updates, 1 search, 1 fetch) and its tables matched the full ingest's in every row
+except `fetched_at` and `raw_key`.
+
+**What it does not handle:**
+
+- A new paper that names a trial whose record hasn't changed, or a PubMed revision of a paper
+  that only unchanged trials want: only a full `ingest --refresh` finds them. Those papers keep
+  ageing, so `cache_fresh` fails once they are older than `--max-age-days`; after a sync it dates
+  trials by the listing.
+- A paper that stops naming a changed trial stays until a full ingest: its earlier search result
+  is kept.
+- Update days are days. The sync re-reads one day before the last run to cover time zones, and
+  a trial changed twice in a day reads as one change.
+- A trial that starts matching the condition without being updated (the source's search
+  changed) stops the sync with the gap message; `ingest --refresh` is the way out.
+- A plain `ingest` after a sync would replay cached pages older than the sync, so it refuses to
+  run without `--refresh`.
+- Nothing stops two runs on one data directory at once.
+
 ## Honest limits
 
 - **One machine, DuckDB, not Spark.** About 500 trials and 700 papers. The last section says
@@ -324,22 +388,22 @@ cites it as background; PubMed ties the paper to NCT01027884") and `found_by`: `
 or `ctgov+pubmed`, which shows where the two sources disagree.
 
 **Tables** (`data/tables/`, Parquet). `trials` partitioned by start year, `papers` by
-publication year, `links` as one file. Both keys are values a refresh rarely changes, so an
-incremental refresh would rewrite few partitions; status changes over a trial's life, so it
-isn't a key. Every trial and paper row has `source`, `source_url`, `fetched_at`, `raw_key` and
+publication year, `links` as one file. Both keys are values a refresh rarely changes, so a sync
+rewrites few partitions; status changes over a trial's life, so it isn't a key. Every trial and paper row has `source`, `source_url`, `fetched_at`, `raw_key` and
 `content_hash` (SHA-256 of the record as received). Links carry the hashes of the trial and paper
 records they came from.
 
 **Check** (`check.py`). A recent fetch time doesn't prove nothing is missing, so the checks
 compare counts and IDs with what the sources said:
 
-- `ctgov_complete`: rows = unique NCT IDs = the total ClinicalTrials.gov reported, and the last
-  page had no next-page token. (A test deletes one partition of fresh data: `cache_fresh`
+- `ctgov_complete`: rows = unique NCT IDs = the total ClinicalTrials.gov reported (after a sync,
+  in its listing), and the last page had no next-page token. (A test deletes one partition of fresh data: `cache_fresh`
   passes, `ctgov_complete` fails.)
 - `pubmed_search_complete`: no search returned fewer IDs than its hit count.
 - `pubmed_complete`: every requested PMID is stored, or PubMed confirmed twice it has no record.
 - `cache_integrity`: every raw response still matches its SHA-256.
-- `cache_fresh`: nothing older than `--max-age-days` (default 7).
+- `cache_fresh`: nothing older than `--max-age-days` (default 7); after a sync, trials are dated
+  by its listing.
 - `provenance`: no row without provenance, every link traces to a stored record version, and
   every row comes from the latest ingest.
 - `unique_keys`: no repeated PMID in `papers`, no repeated (NCT ID, PMID) pair in `links`.
@@ -363,6 +427,7 @@ pip install -e ".[dev]"
 export TRIALSLINK_EMAIL=you@example.org   # NCBI asks for a contact address; yours, not this one
 python -m trialslink ingest --condition "Duchenne muscular dystrophy"
 python -m trialslink link && python -m trialslink check && python -m trialslink report
+python -m trialslink ingest --since-last && python -m trialslink link   # later, to catch up
 pytest -q        # recorded fixtures, no network (tests/record_fixtures.py re-records them)
 python -m trialslink evaluate report/mentions-duchenne.csv   # needs that condition's tables
 ```
