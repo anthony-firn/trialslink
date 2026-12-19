@@ -65,7 +65,7 @@ decides:
 
 | rule | role | matches when |
 |---|---|---|
-| `registration_section` | own | the abstract section's label names a registration: TRIAL REGISTRATION, CLINICALTRIALS.GOV IDENTIFIER, CLINICAL TRIAL NUMBER |
+| `registration_section` | own | the abstract section's label contains "regist", "identifier" or "trial number(s)", or starts with "clinicaltrials" (TRIAL REGISTRATION, CLINICALTRIALS.GOV IDENTIFIER, CLINICAL TRIAL NUMBER) |
 | `registration_statement` | own | the words before the ID include "registered", "registration", "identifier", "NCT number" or "ClinicalTrials.gov number" |
 | `review_paper` | cited | PubMed types the paper as a Review or Systematic Review |
 | `this_study` | own | "this/our/the present ... study (NCT..." ends at the ID, or the sentence says "here we" or "we report" |
@@ -73,7 +73,7 @@ decides:
 | `uses_data` | own | before the ID: data, participants, enrolled, samples, specimens, post hoc, as part of, secondary/exploratory/pooled/baseline analysis |
 | (a list) | as the ID before | the ID follows another within 40 characters with none of the words above between them ("NCT... and NCT...") |
 | `title` | own | the title names it |
-| `methods_section` | own | the abstract section is methods, design, setting, objective or aims |
+| `methods_section` | own | the abstract section's label has a word starting with method, design, setting, participants, patients, objective, aim or purpose (METHODS, STUDY DESIGN, PATIENTS AND METHODS, OBJECTIVES, AIMS, PURPOSE) |
 | `no_cue` | unclear | nothing above matched |
 | `registry_field` | own | the registry field names it (a Review there reads as cited) |
 
@@ -93,38 +93,61 @@ paper names the trial lacks them.
 
 **How it was measured.** Every (paper, trial) pair where the paper names the trial was labelled
 own (the paper reports it: results, protocol, an analysis of its data, samples or participants),
-cited, or unsure, from the title and abstract, with a reason per pair (labels drafted with AI
-assistance): [`report/mentions-duchenne.csv`](report/mentions-duchenne.csv) and
-[`report/mentions-myasthenia.csv`](report/mentions-myasthenia.csv). The rules were written while
-reading the Duchenne set, so its numbers are optimistic. Myasthenia gravis was held out: its
-labels were committed after the rules and before the rules were run on it, and the rules were
-not changed afterwards. The rules and both label sets were written in the same session, so read
-the held-out labels as a careful check, not an independent one. Both sets were ingested on
-2026-12-19 (Duchenne: 510 trials, 739 papers, 891 links; myasthenia gravis: 360 trials, 401
-papers, 479 links). `evaluate` refuses a labels file that doesn't cover exactly the pairs in the
-tables. Its output is in `report/own-or-cited-*.md`, with every disagreement.
+cited, or unsure, with a reason per pair: [`report/mentions-duchenne.csv`](report/mentions-duchenne.csv)
+and [`report/mentions-myasthenia.csv`](report/mentions-myasthenia.csv).
+
+- One labeller made every label, and it is the same party that wrote the rules: the labels were
+  written with an AI model in the same session as the rules and have not been reviewed by a
+  second person. Read them as a careful check, not an independent one.
+- Labels were made from a sheet that showed, per pair, the paper's title, the trial's title,
+  PubMed's publication types and each mention's quoted text (about 200 characters around the
+  ID). A pair named only in the registry field showed no abstract text. The full abstract was
+  read for about a dozen held-out pairs the sheet left unclear; the Duchenne abstracts had been
+  read in full while writing the rules.
+- The pair list and the quoted text came from the same code as the rules; the sheet didn't show
+  the rules' decisions.
+- The rules were written while reading the Duchenne set, so its numbers are optimistic.
+  Myasthenia gravis was held out: the rules were frozen at commit `2755425`, its labels were
+  committed at `b2a51bf`, then `evaluate` was run, and the rules' decisions weren't changed
+  afterwards. (Two later fixes: the registry field below, and faster cue-word patterns that give
+  the same mentions on all 1,140 papers.)
+- Fifteen pairs (9 Duchenne, 6 myasthenia gravis) were added after that first run, when a bug
+  fix let the registry field name more than one trial. They were labelled the same way, after
+  the first run.
+- Extension papers follow one rule: the parent trial is own when the paper reports results from
+  the parent's period, measures change from its baseline, or lists its ID as the paper's own
+  registration; it is cited when named only as background or as where participants came from.
+
+Both sets were ingested on 2026-12-19 (Duchenne: 510 trials, 739 papers, 891 links; myasthenia
+gravis: 360 trials, 401 papers, 480 links). `evaluate` refuses a labels file that doesn't cover
+exactly the pairs in the tables. Its output is in `report/own-or-cited-*.md`, with every
+disagreement.
 
 | | Duchenne (rules written on it) | myasthenia gravis (held out) |
 |---|---|---|
-| pairs (unsure, left out) | 208 (6) | 173 (1) |
-| own: precision | 181 of 184 (98%, 95-99%) | 137 of 151 (91%, 85-94%) |
-| own: recall | 181 of 188 (96%, 93-98%) | 137 of 148 (93%, 87-96%) |
-| cited: precision | 11 of 11 (100%, 74-100%) | 7 of 7 (100%, 65-100%) |
-| cited: recall | 11 of 14 (79%, 52-92%) | 7 of 24 (29%, 15-49%) |
+| pairs (unsure, left out) | 217 (7) | 179 (1) |
+| own: precision | 186 of 192 (97%, 93-99%) | 140 of 156 (90%, 84-94%) |
+| own: recall | 186 of 192 (97%, 93-99%) | 140 of 149 (94%, 89-97%) |
+| cited: precision | 12 of 12 (100%, 76-100%) | 11 of 11 (100%, 74-100%) |
+| cited: recall | 12 of 18 (67%, 44-84%) | 11 of 29 (38%, 23-56%) |
 
-Ranges are 95% Wilson intervals.
+Ranges are 95% Wilson intervals. The rest were unclear: 6 own and 0 cited on Duchenne; 9 own
+and 2 cited held out.
 
-The rest were unclear: 7 own on Duchenne; 11 own and 3 cited held out.
+All 11 held-out cited decisions came from the publication-type rule (`review_paper`). The
+citation wording rules (`other_trial`) fired on no held-out pair, against 5 on Duchenne: they
+are fitted to the development set.
 
-Tiers before (commit `0efb508`) and after, on the same cache. Each cell: labelled pairs in that
-tier that are own, of those judged. Links whose paper doesn't name the trial can't move, and
-none did.
+Tiers before (commit `0efb508`, registry-field bug included) and after, on the same cache. Each
+cell: labelled pairs in that tier that are own, of those judged. Links whose paper doesn't name
+the trial can't move, and none did. One held-out link is new (the registry fix found it; it is
+labelled unsure).
 
 | tier | Duchenne before | after | myasthenia gravis before | after |
 |---|---|---|---|---|
-| high | 147 of 150 | 151 of 151 | 128 of 140 | 131 of 143 |
-| medium | 41 of 52 | 37 of 40 | 20 of 32 | 17 of 22 |
-| low | none | 0 of 11 | none | 0 of 7 |
+| high | 151 of 157 | 155 of 158 | 129 of 141 | 134 of 146 |
+| medium | 41 of 53 | 37 of 40 | 20 of 37 | 15 of 21 |
+| low | none | 0 of 12 | none | 0 of 11 |
 
 No pair labelled own moved down in either set. On the December 5 sample of 20 links (same
 labels, re-scored on the new cache): high 7 of 7 right became 8 of 8 (a follow-up paper with a
@@ -136,24 +159,25 @@ record does).
 **What the rules miss** (held-out disagreements, all listed in
 `report/own-or-cited-myasthenia.md`):
 
-- 17 of the 24 cited pairs. Phase 3 papers name their extension studies in the methods: "an
-  open-label extension is ongoing (NCT...)" (4 pairs). The rules read "ongoing" only after an
-  ID, so the methods section makes these own; a fifth names "the MG0007 study" patients could
-  switch to. PubMed's registry field lists trials that a comment, a drug review PubMed types as
-  a trial, a retrospective review of patients and a pharmacovigilance paper only mention (4). A
-  survey of registry records names three trials after the word "data" (3). A systematic
-  review's "Trial registration number" line (registration rules come before the review rule),
-  and a surveillance paper's "identifier" for the patients it excluded, read as registrations
-  (2). Three cited pairs came out unclear.
-- So among the 143 labelled held-out pairs in the high tier, 12 are citations; medium has 5 of 22.
-- The 11 own pairs left unclear name their trial in a background or introduction section (6)
-  or in an abstract without section labels (5), usually as "In the phase 3 X study (NCT...),
-  drug Y improved...". The other evidence sets their tier.
+- 18 of the 29 cited pairs. PubMed's registry field lists trials that a comment, a drug review
+  PubMed types as a trial, a retrospective review of patients, an antibody discovery paper, a
+  paper naming a trial still running, and a pharmacovigilance paper only mention (6). Phase 3
+  papers name their extension studies in the methods: "an open-label extension is ongoing
+  (NCT...)" (4 pairs). The rules read "ongoing" only after an ID, so the methods section makes
+  these own; a fifth names "the MG0007 study" patients could switch to. A survey of registry
+  records names three trials after the word "data" (3). A systematic review's "Trial
+  registration number" line (registration rules come before the review rule), and a
+  surveillance paper's "identifier" for the patients it excluded, read as registrations (2). Two
+  cited pairs came out unclear.
+- So among the 146 labelled held-out pairs in the high tier, 12 are citations; medium has 6 of 21.
+- The 9 own pairs left unclear name their trial in a background or introduction section (6) or
+  in an abstract without section labels (3), usually as "In the phase 3 X study (NCT...), drug
+  Y improved...". The other evidence sets their tier.
 - Full text and reference lists aren't read. PubMed has a reference list for 409 of the 739
-  Duchenne papers. In the 180 Duchenne papers that name a trial in the tables, 23 reference
-  lists hold NCT IDs: 53 IDs, 11 of them the paper's own trial by the labels.
+  Duchenne papers. In the 186 Duchenne papers that name a trial in the tables, 24 reference
+  lists hold NCT IDs: 57 IDs, 11 of them the paper's own trial by the labels.
 - English cue words only, written for abstracts; two small sets from two conditions, so the
-  intervals are wide (cited precision on 7 pairs is consistent with 65%).
+  intervals are wide (cited precision on 11 pairs is consistent with 74%).
 
 ## Checks
 
@@ -250,7 +274,7 @@ are day-level (see the limit above).
 - **Confidence tiers are hand-written rules, not a trained model,** and the precision above
   comes from 20 labelled links (labels drafted with AI assistance). That is a sanity check, not
   a measurement with tight error bars. Whether a paper names a trial as its own or as a citation
-  is measured on 381 labelled pairs (above), and the rules still miss most held-out citations.
+  is measured on 396 labelled pairs (above), and the rules still miss most held-out citations.
 - **Day-level freshness.** ClinicalTrials.gov exposes update dates, not times, so a trial updated
   twice on the snapshot day can't be told apart.
 - **Prior art exists.** Trial-reporting trackers (for example EBM DataLab's) do this at scale.
