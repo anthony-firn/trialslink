@@ -1,6 +1,8 @@
 """The own-or-cited rules, one test per rule plus the hard cases. Sentences are written for the
 tests in the style of real abstracts; none is copied from a paper."""
 
+import time
+
 import pytest
 
 from trialslink.mentions import decide, find_mentions, sentences
@@ -164,3 +166,23 @@ def test_decide_prefers_the_text_and_own_over_cited():
     assert decide([registry, cited]) is cited
     assert decide([unclear, registry]) is registry
     assert decide([unclear]) is unclear
+
+
+@pytest.mark.parametrize(
+    "lead",
+    [
+        "this " + "a-" * 400 + " ",  # once 40 of these took 33 s: every way to split the hyphens
+        "this " + "a-b " * 400,
+        ("this " + "ab cd " * 4) * 200,
+        "another " + "a-" * 400 + " ",
+    ],
+)
+def test_long_hyphen_runs_are_read_in_linear_time(lead):
+    start = time.perf_counter()
+    assert rules(lead + f"({A}).") == [(A, "no_cue", "unclear")]
+    assert time.perf_counter() - start < 1
+
+
+def test_a_cue_word_can_end_a_hyphenated_word():
+    assert rules(f"Results of this sub-study ({A}) are given.")[0][1] == "this_study"
+    assert rules(f"Unlike other sub-studies ({A}), we...")[0][1] == "other_trial"

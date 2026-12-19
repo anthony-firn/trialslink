@@ -49,16 +49,20 @@ REGISTERED = _re(
 )
 # "This open-label extension study (NCT...": the noun phrase ends at the ID. The words between
 # can't be verbs or prepositions, so "this dose was used in the phase 3 study (NCT..." fails.
-_WORD = r"(?!(?:is|are|was|were|be|been|has|have|had|for|in|of|to|as|by|with|from|at|on)\b)[\w-]+"
+# Words and the gaps between them are possessive (++): a hyphenated word is read one way only,
+# so a long run of hyphens can't make the search try every way of splitting it. A cue word may
+# still end a hyphenated word ("sub-study").
+_WORD = r"(?!(?:is|are|was|were|be|been|has|have|had|for|in|of|to|as|by|with|from|at|on)\b)[\w-]++"
+_TAIL = r"(?:[\w-]*?-)?"
 THIS_STUDY = _re(
-    rf"\b(?:this|our|the present|the current)\W+(?:{_WORD}\W+){{0,8}}?"
+    rf"\b(?:this|our|the present|the current)\W++(?:{_WORD}\W++){{0,8}}?{_TAIL}"
     r"(?:stud(?:y|ies)|trials?|extension|analys[ie]s|substudy|registry|cohort)"
     r"(?:\W+of\W+[\w-]+)?\W*$"
     r"|\b(?:here(?:in)?|in this (?:paper|report|article)),? we\b|\bwe (?:report|present|describe)\b"
 )
 OTHER_TRIAL = _re(
     r"\b(?:previous(?:ly)?|earlier|preceding|predecessor|original)\b|\bprior\b(?!\W+to\b)"
-    r"|\b(?:parent|other|another)\b(?:\W+[\w-]+){0,4}?\W+(?:stud(?:y|ies)|trials?)\b"
+    rf"|\b(?:parent|other|another)\b(?:\W++[\w-]++){{0,4}}?\W++{_TAIL}(?:stud(?:y|ies)|trials?)\b"
     r"|\bfor (?:example|instance)\b|\be\.g\."
 )
 # Words after the ID: "(NCT...), which is currently recruiting" is a trial running elsewhere.
